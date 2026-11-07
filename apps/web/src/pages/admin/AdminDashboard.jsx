@@ -139,22 +139,24 @@ function StatCard({ icon, label, value, delta, theme, detail = 'dari bulan lalu'
   const tone = statThemeMap[theme];
   const Icon = icon;
 
+  const accentLine = theme === 'rose' ? 'bg-rose-300/70' : (theme === 'amber' || theme === 'orange') ? 'bg-amber-300/70' : 'bg-emerald-300/70';
   return (
-    <article className={cn(adminSurfaceClassName, 'group flex min-h-[178px] flex-col justify-between p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_55px_-30px_rgba(15,23,42,0.3)] lg:p-6')}>
+    <article className={cn(adminSurfaceClassName, 'group relative flex flex-col justify-between overflow-hidden p-5 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_60px_-28px_rgba(15,23,42,0.35)] lg:p-6')}>
+      <div className={`absolute inset-x-0 top-0 h-[2.5px] ${accentLine}`} />
       <div className="flex items-start justify-between gap-4">
         <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${tone.tile}`}>
           <Icon size={24} strokeWidth={1.8} />
         </div>
-        <ArrowUpRight className="text-slate-300 transition-colors group-hover:text-emerald-500" size={18} />
+        <ArrowUpRight className="text-slate-300 transition-all duration-300 group-hover:scale-110 group-hover:text-emerald-500" size={18} />
       </div>
 
-      <div className="mt-5 space-y-1.5">
+      <div className="mt-5 space-y-1">
         <p className="text-sm font-medium text-slate-500">{label}</p>
-        <h3 className="text-[1.85rem] font-semibold leading-none tracking-tight text-slate-900">{value}</h3>
+        <h3 className="text-[2rem] font-extrabold leading-none tracking-tight text-slate-900">{value}</h3>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
-        <span className={`font-semibold ${tone.delta}`}>{delta}</span>
+        <span className={`font-bold ${tone.delta}`}>{delta}</span>
         <span className="text-slate-400">{detail}</span>
       </div>
     </article>
@@ -507,7 +509,7 @@ export default function AdminDashboard() {
             {dashboardPulse.map((item) => (
               <div key={item.label} className="rounded-[24px] border border-white/70 bg-white/80 px-4 py-4 shadow-[0_20px_50px_-36px_rgba(15,23,42,0.28)]">
                 <p className="text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-[#235845]/70">{item.label}</p>
-                <p className="mt-3 text-[2rem] font-semibold leading-none tracking-tight text-slate-950">{item.value}</p>
+                <p className="mt-3 text-[2rem] font-extrabold leading-none tracking-tight text-slate-950">{item.value}</p>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{item.description}</p>
               </div>
             ))}
@@ -575,7 +577,7 @@ export default function AdminDashboard() {
                 >
                   {signal.label}
                 </p>
-                <p className="mt-2 text-3xl font-semibold leading-none tracking-tight text-slate-950">{signal.value}</p>
+                <p className="mt-2 text-3xl font-extrabold leading-none tracking-tight text-slate-950">{signal.value}</p>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{signal.note}</p>
               </div>
             ))}
@@ -660,7 +662,7 @@ export default function AdminDashboard() {
                   title="Tren Pendaftaran Siswa Baru"
                   description="Menyiapkan visual dashboard..."
                 >
-                  <div className="h-[286px] rounded-[28px] bg-slate-50/80" />
+                  <div className="h-[286px] animate-pulse rounded-[28px] bg-slate-100" />
                 </AdminSectionCard>
                 <div className="grid min-w-0 grid-cols-1 gap-6 lg:gap-7">
                   <AdminSidebarPanel
@@ -675,7 +677,7 @@ export default function AdminDashboard() {
                     description="Ringkasan hal yang perlu ditindaklanjuti."
                     contentClassName="mt-6"
                   >
-                    <div className="h-[220px] rounded-[28px] bg-slate-50/80" />
+                    <div className="h-[220px] animate-pulse rounded-[28px] bg-slate-100" />
                   </AdminSidebarPanel>
                 </div>
               </div>
@@ -761,13 +763,13 @@ export default function AdminDashboard() {
               <Link
                 key={action.label}
                 to={action.to}
-                className="group rounded-[22px] border border-slate-100 bg-white px-4 py-4 shadow-[0_18px_45px_-32px_rgba(15,23,42,0.22)] transition-all duration-300 hover:-translate-y-1 hover:border-emerald-100 hover:shadow-[0_24px_55px_-30px_rgba(15,23,42,0.28)]"
+                className="group rounded-[24px] border border-slate-100/80 bg-white px-4 py-5 shadow-[0_18px_45px_-32px_rgba(15,23,42,0.22)] transition-all duration-300 hover:-translate-y-2 hover:border-emerald-200/60 hover:shadow-[0_28px_60px_-28px_rgba(15,23,42,0.32)]"
               >
-                <div className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110 ${quickActionToneMap[action.tone]}`}>
+                <div className={`flex h-12 w-12 items-center justify-center rounded-[18px] transition-all duration-300 group-hover:scale-110 group-hover:shadow-[0_12px_28px_-16px_rgba(15,23,42,0.22)] ${quickActionToneMap[action.tone]}`}>
                   <Icon size={20} />
                 </div>
-                <p className="mt-3.5 text-sm font-semibold text-slate-800">{action.label}</p>
-                <p className="mt-1 text-xs text-slate-500">{action.hint}</p>
+                <p className="mt-4 text-sm font-bold text-slate-800">{action.label}</p>
+                <p className="mt-1 text-xs font-medium text-slate-500">{action.hint}</p>
               </Link>
             );
           })}

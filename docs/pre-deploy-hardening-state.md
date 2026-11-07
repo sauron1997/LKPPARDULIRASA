@@ -1,0 +1,106 @@
+# Pre-Deploy Hardening — State File
+
+> File ini adalah **working state** untuk sesi hardening pra-deploy Hostinger.
+> Tujuannya: konteks kritis selamat dari context compaction.
+> Aman untuk di-commit (tidak memuat secret).
+
+Terakhir diperbarui: sesi hardening, Fase 0.
+
+---
+
+## Baseline Git
+
+| Item | Nilai |
+|---|---|
+| HEAD sebelum hardening | `2eb5de89cfde087c37ecf70677647ffa02a69b38` |
+| Branch awal | `main` |
+| Branch kerja | `deploy/hostinger-hardening` |
+| Tag rollback | `pre-hardening-<timestamp>` |
+
+File modified sebelum hardening dimulai (12):
+`apps/api/package.json`, `apps/web/src/components/Sidebar/Sidebar.jsx`,
+`apps/web/src/components/admin/AdminDashboardCharts.jsx`,
+`apps/web/src/components/admin/AdminUi.jsx`,
+`apps/web/src/components/admin/adminClassNames.js`,
+`apps/web/src/components/ui/label.jsx`,
+`apps/web/src/pages/admin/AdminDashboard.jsx`,
+`apps/web/src/pages/dashboard/Dashboard.css`,
+`apps/web/src/pages/dashboard/DashboardHome.jsx`,
+`apps/web/src/pages/dashboard/PembayaranPage.jsx`,
+`docs/deployment-workflow.md`, `package-lock.json`.
+Plus `.env` (untracked, **tidak boleh** di-commit).
+
+---
+
+## Skor Audit
+
+**54/100 — Risky.** Cap 69 berlaku karena: webhook/payment callback salah, upload registrasi 413, `.env` tidak di-ignore.
+
+---
+
+## Blocker (B1–B7)
+
+| ID | Ringkas | Bukti |
+|---|---|---|
+| B1 | Registrasi 413: 2 dataUrl @2MB base64 vs `express.json limit 1mb` + nginx default 1MB | `apps/api/src/app.js:103`, `RegisterPage.jsx:84-127`, nginx template |
+| B2 | CSP nginx blokir Google Fonts | `deploy/nginx/*.conf.example:37` vs `apps/web/index.html:10-12` |
+| B3 | `callbacks.finish` Midtrans → route POST-only | `payments.service.js:237` vs `payments.routes.js:96` |
+| B4 | Status Midtrans pakai `/snap/v1/{txid}/status` (tidak ada). Benar: `GET {apiBase}/v2/{order_id}/status` | `config/payment.js:8-10`, `payments.service.js:697-703` |
+| B5 | `.env` tidak di-ignore | `.gitignore` |
+| B6 | `db:seed` = `TRUNCATE ... CASCADE` | `apps/api/src/db/seed.js:95-124` |
+| B7 | Lint 13 error + 8 test fail (ECONNREFUSED ke PG nyata) | output lint/test |
+
+## Risiko Tinggi (H1–H6)
+
+| ID | Ringkas |
+|---|---|
+| H1 | Tanpa rate limiting (`express-rate-limit` TIDAK ter-declare) |
+| H2 | Session token in-memory tanpa TTL + disimpan di localStorage |
+| H3 | Signature webhook bisa lewat saat mock mode; compare non-constant-time |
+| H4 | Tidak ada graceful shutdown (SIGTERM/`server.close`/`pool.end`) |
+| H5 | `/ready` tidak ping DB |
+| H6 | `npm ci --omit=dev` akan merusak deploy (vite/drizzle-kit = devDeps) |
+
+## Medium (M1–M12)
+M1 nginx gzip/cache/timeout · M2 pool PG tanpa tuning · M3 `UPLOADS_DIR` relatif
+· M4 `og-image.jpg` tidak ada · M5 WhatsApp placeholder `6281234567890` · M6 tidak
+ada route `path="*"` · M7 file sampah root `escapeCsvValue(row[key])).join('` ·
+M8 dead middleware `requireRole.js` · M9 Radix duplikat root vs web · M10 route
+duplikat legacy `student.routes.js:32-54` · M11 `console.warn` auth fallback ·
+M12 `docs/admin.service.legacy-reference.js` 68KB.
+
+---
+
+## Keputusan Teknis yang Sudah Ditetapkan
+
+1. **B1**: pakai `skip` pada global JSON parser untuk path upload (per-route parser
+   tidak akan pernah aktif karena global parser jalan lebih dulu).
+2. **B3**: Opsi 2 — tambah handler `GET /:paymentId/status` yang 302 ke
+   `${env.clientOrigin}/payment/:enrollmentId`, plus `callbacks.finish` menyertakan
+   `?enrollment_id=`.
+3. **B4**: tambah `apiBaseUrl` di `paymentConfig`
+   (`https://api.midtrans.com/v2` / `https://api.sandbox.midtrans.com/v2`).
+4. **B7**: akar masalah = `dotenv/config` me-reinject `.env` saat `DATABASE_URL`
+   dikosongkan di Windows. Fix: `NODE_ENV=test` + `dotenv` di-skip saat test.
+
+---
+
+## Progres Fase
+
+- [x] Fase 0 — Baseline, guardrail, titik balik
+- [ ] Fase 1 — Laporan `docs/pre-deploy-evaluation-report.md`
+- [ ] Fase 2 — Patch blocker (2A .gitignore ✅, 2B–2G belum)
+- [ ] Fase 3 — Risiko tinggi
+- [ ] Fase 4 — Medium/low
+- [ ] Fase 5 — Verifikasi berurutan
+- [ ] Fase 6 — Runbook Hostinger
+
+---
+
+## Catatan Operasional
+
+- Perintah dengan output tak terprediksi **wajib byte-capped**.
+- Setelah mengubah kode: `npm run graphify:update` (aturan AGENTS.md).
+- Gate akhir Fase 5 (urutan tetap): lint → test → verify:modules →
+  verify:architecture → build → smoke:dev → uji jalur kritis.
+- Jangan pernah jalankan `db:seed` di database produksi.

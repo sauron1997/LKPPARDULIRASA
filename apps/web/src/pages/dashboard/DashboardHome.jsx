@@ -49,9 +49,18 @@ export default function DashboardHome() {
   if (!isReady) {
     return (
       <div className="dash-page animate-fade-in">
-        <div className="dash-state-card">
-          <h2>Menyiapkan beranda siswa...</h2>
-          <p>Data kelas, evaluasi, dan konsultasi sedang diproses.</p>
+        <div className="dash-skeleton-hero" aria-busy="true" aria-label="Memuat beranda siswa...">
+          <div className="dash-skeleton-block dash-skeleton-block--tall" />
+        </div>
+        <div className="dash-stats-grid">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="dash-stat-card">
+              <div className="dash-skeleton-block dash-skeleton-block--icon" />
+              <div style={{ flex: 1 }}>
+                <div className="dash-skeleton-block dash-skeleton-block--sm" style={{ marginBottom: 8 }} />
+                <div className="dash-skeleton-block dash-skeleton-block--md" /></div>
+            </div>
+          ))}
         </div>
       </div>
     );
@@ -222,7 +231,7 @@ export default function DashboardHome() {
         <article className="dash-stat-card">
           <div className="dash-stat-icon"><BookOpen size={22} /></div>
           <div>
-            <div className="dash-stat-value">{portal.learning.completedModules}/{portal.learning.totalModules}</div>
+            <div className="dash-stat-value dash-stat-value--bold">{portal.learning.completedModules}/{portal.learning.totalModules}</div>
             <div className="dash-stat-label">Modul terselesaikan</div>
           </div>
         </article>

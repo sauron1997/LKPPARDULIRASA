@@ -70,7 +70,7 @@ export default function PembayaranPage() {
       <section className="student-section-header">
         <div>
           <span className="student-section-eyebrow">Pembayaran</span>
-          <h2>Riwayat Pembayaran</h2>
+          <h2 style={{ fontWeight: 800, letterSpacing: '-0.02em' }}>Riwayat Pembayaran</h2>
           <p className="dash-subtitle">Pantau status pembayaran kursus Anda.</p>
         </div>
         <div className="student-section-badges">
@@ -84,7 +84,7 @@ export default function PembayaranPage() {
           <div className="student-panel-heading">
             <div>
               <span className="student-section-eyebrow">Ringkasan</span>
-              <h3>Status Pembayaran Terkini</h3>
+              <h3 style={{ fontWeight: 800 }}>Status Pembayaran Terkini</h3>
             </div>
           </div>
           <div className="student-focus-list">
@@ -115,7 +115,7 @@ export default function PembayaranPage() {
         <div className="student-panel-heading">
           <div>
             <span className="student-section-eyebrow">Histori</span>
-            <h3>Riwayat Transaksi</h3>
+<h3 style={{ fontWeight: 800 }}>Riwayat Transaksi</h3>
           </div>
           {paymentsLoading && <Loader2 size={18} className="spin" />}
         </div>

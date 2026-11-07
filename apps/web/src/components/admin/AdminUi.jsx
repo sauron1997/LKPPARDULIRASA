@@ -61,26 +61,28 @@ export function AdminSurface({ className = '', children }) {
   );
 }
 
+//─── AdminHero — Bold, dynamic page header with vivid accent bar ──────────────
 export function AdminHero({ icon: Icon, title, description, actions, children, className = '' }) {
   return (
     <section className={cn(adminHeroClassName, className)}>
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-200 to-transparent" />
-      <div className="absolute -left-20 top-8 h-36 w-36 rounded-full bg-emerald-100/55 blur-3xl" />
-      <div className="absolute right-10 top-0 h-32 w-32 rounded-full bg-blue-100/45 blur-3xl" />
-
-      <div className="relative flex flex-col gap-5">
+      {/* Vivid top accent bar */}
+      <div className="absolute inset-x-0 top-0 h-[3px] rounded-t-[32px] bg-gradient-to-r from-emerald-400/80 via-teal-400/60 to-emerald-300/40" />
+      {/* Decorative ambient blobs */}
+      <div className="absolute -left-16 top-6 h-48 w-48 rounded-full bg-emerald-100/60 blur-3xl" />
+      <div className="absolute right-8 top-0 h-40 w-40 rounded-full bg-teal-100/50 blur-3xl" /><div className="absolute bottom-0 right-1/3 h-32 w-32 rounded-full bg-amber-100/35 blur-2xl" /><div className="relative flex flex-col gap-5">
         <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
           <div className="flex items-start gap-4">
             {Icon ? (
-              <div className="flex h-14 w-14 items-center justify-center rounded-[22px] bg-emerald-50 text-emerald-600 shadow-[inset_0_0_0_1px_rgba(15,159,97,0.08)]">
-                <Icon size={26} strokeWidth={1.9} />
+              <div className="flex h-16 w-16 items-center justify-center rounded-[24px] bg-emerald-50 text-emerald-600 shadow-[0_18px_40px_-24px_rgba(5,150,105,0.35),inset_0_0_0_1.5px_rgba(15,159,97,0.12)]">
+                <Icon size={28} strokeWidth={1.8} />
               </div>
             ) : null}
             <div>
-              <h1 className="text-[2rem] font-semibold leading-tight tracking-tight text-slate-950 sm:text-[2.25rem] xl:text-[2.45rem]">
+              {/* Bold heading — font-extrabold, larger xl size */}
+              <h1 className="text-[2.1rem] font-extrabold leading-tight tracking-tight text-slate-950 sm:text-[2.4rem] xl:text-[2.65rem]">
                 {title}
               </h1>
-              <p className="mt-2 max-w-3xl text-[0.98rem] leading-7 text-emerald-700/90">
+              <p className="mt-2 max-w-3xl text-[0.98rem] font-medium leading-7 text-emerald-700/85">
                 {description}
               </p>
             </div>
@@ -93,7 +95,7 @@ export function AdminHero({ icon: Icon, title, description, actions, children, c
           ) : null}
         </div>
 
-        {children ? <div className="relative">{children}</div> : null}
+        {children ?<div className="relative">{children}</div> : null}
       </div>
     </section>
   );
@@ -217,6 +219,7 @@ export function AdminTogglePill({
   );
 }
 
+// ─── AdminMetricCard — Bold value typography──────────────────────────────────
 export function AdminMetricCard({ icon: Icon, label, value, hint, tone = 'emerald' }) {
   const toneMap = {
     emerald: 'bg-[#eefaf4] text-[#0f9f61]',
@@ -233,48 +236,53 @@ export function AdminMetricCard({ icon: Icon, label, value, hint, tone = 'emeral
           <div className={cn('flex h-11 w-11 items-center justify-center rounded-2xl', toneMap[tone] || toneMap.emerald)}>
             {Icon ? <Icon size={20} strokeWidth={1.8} /> : null}
           </div>
-          {hint ? <span className="text-xs font-medium text-slate-400">{hint}</span> : null}
+          {hint ?<span className="text-xs font-medium text-slate-400">{hint}</span> : null}
         </div>
         <div className="mt-4">
           <p className="text-sm font-medium text-slate-500">{label}</p>
-          <p className="mt-1 text-[1.8rem] font-semibold leading-none tracking-tight text-slate-900">{value}</p>
+          {/* Upgraded: font-extrabold + larger size for impact */}
+          <p className="mt-1 text-[2rem] font-extrabold leading-none tracking-tight text-slate-900">{value}</p>
         </div>
       </div>
     </Card>
   );
 }
 
+// ─── AdminPanelTitle — Bold section headers ───────────────────────────────────
 export function AdminPanelTitle({ title, description, action }) {
   return (
     <div className="flex items-start justify-between gap-4">
       <div>
-        <h2 className="text-xl font-semibold tracking-tight text-slate-900">{title}</h2>
-        {description ? <p className="mt-1 text-sm text-slate-500">{description}</p> : null}
+        <h2 className="text-xl font-bold tracking-tight text-slate-900">{title}</h2>
+        {description ?<p className="mt-1 text-sm text-slate-500">{description}</p> : null}
       </div>
       {action}
     </div>
   );
 }
 
+// ─── AdminSectionCard — With top accent bar for visual identity ───────────────
 export function AdminSectionCard({
   title,
   description,
   action,
   className = '',
-  headerClassName = 'border-b border-slate-100 bg-slate-50/65 px-6 py-5',
+  headerClassName = 'border-b border-slate-100 bg-slate-50/60 px-6 py-5',
   bodyClassName = 'px-6 py-6',
   children,
 }) {
   return (
     <AdminSurface className={cn('overflow-hidden', className)}>
+      {/* Elegant top accent gradient bar */}
+      <div className="h-[3px] w-full bg-gradient-to-r from-emerald-400/70 via-teal-300/50 to-transparent" />
+
       {(title || description || action) ? (
         <div className={headerClassName}>
           <AdminPanelTitle
             title={title}
             description={description}
             action={action}
-          />
-        </div>
+          /></div>
       ) : null}
 
       <div className={bodyClassName}>
@@ -335,7 +343,7 @@ export function AdminTag({ children, tone = 'slate', className = '' }) {
 export function AdminEmptyState({ icon: Icon, title, description, action }) {
   return (
     <Card className="gap-0 rounded-[26px] border border-dashed border-slate-200 bg-slate-50/75 py-0">
-      <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+      <div className="flex flex-col items-center justify-center px-6 py-14text-center">
         {Icon ? (
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white text-slate-300 shadow-[0_18px_40px_-28px_rgba(15,23,42,0.2)]">
             <Icon size={30} />
@@ -351,7 +359,7 @@ export function AdminEmptyState({ icon: Icon, title, description, action }) {
 
 export function AdminStickyBar({ className = '', children }) {
   return (
-    <Card className={cn('sticky bottom-4 gap-0 rounded-[24px] border border-white/80 bg-white/95 py-0 shadow-[0_22px_50px_-32px_rgba(15,23,42,0.35)] backdrop-blur', className)}>
+    <Card className={cn('sticky bottom-4 gap-0 rounded-[24px] border border-white/80 bg-white/95py-0shadow-[0_22px_50px_-32px_rgba(15,23,42,0.35)] backdrop-blur', className)}>
       <div className="p-4">
         {children}
       </div>
@@ -374,7 +382,7 @@ export function AdminField({
         <Label htmlFor={htmlFor} className={cn('text-sm font-semibold text-slate-700', labelClassName)}>
           {label}
         </Label>
-        {helper ? <span className={cn('text-xs text-slate-400', helperClassName)}>{helper}</span> : null}
+        {helper ?<span className={cn('text-xs text-slate-400', helperClassName)}>{helper}</span> : null}
       </div>
       {children}
     </div>
@@ -447,8 +455,7 @@ export function AdminToast({ tone = 'emerald', title, description, onClose }) {
               className="rounded-full border border-slate-200 text-slate-400 hover:border-slate-300 hover:text-slate-600"
               onClick={() => {
                 toast.dismiss(instance.id);
-                toastIdRef.current = null;
-                onClose?.();
+                toastIdRef.current = null;onClose?.();
               }}
               aria-label="Tutup notifikasi"
             >
@@ -502,14 +509,14 @@ export function AdminConfirmDialog({
     >
       <AlertDialogContent className="max-w-md rounded-[30px] border border-white/80 bg-white p-0 shadow-[0_30px_90px_-35px_rgba(15,23,42,0.5)]">
         <div className="p-6 sm:p-7">
-          <AlertDialogHeader className="items-start gap-2 text-left">
+          <AlertDialogHeader className="items-start gap-2text-left">
             <AlertDialogTitle className="text-xl tracking-tight text-slate-950">{title}</AlertDialogTitle>
             <AlertDialogDescription className="text-sm leading-6 text-slate-500">
               {description}
             </AlertDialogDescription>
           </AlertDialogHeader>
         </div>
-        <AlertDialogFooter className="mt-0 gap-3 border-t-0 bg-transparent px-6 pb-6 pt-0 sm:px-7 sm:pb-7 sm:pt-0">
+        <AlertDialogFooter className="mt-0 gap-3border-t-0 bg-transparent px-6 pb-6 pt-0 sm:px-7 sm:pb-7 sm:pt-0">
           <AlertDialogCancel className="h-12 rounded-2xl border-slate-200/80 bg-white px-5 text-sm font-medium text-slate-700 shadow-[0_14px_35px_-26px_rgba(15,23,42,0.3)] hover:border-emerald-200 hover:bg-white hover:text-emerald-700">
             {cancelLabel}
           </AlertDialogCancel>
