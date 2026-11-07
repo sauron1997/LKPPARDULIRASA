@@ -155,6 +155,11 @@ Tiga klaim audit awal ternyata **tidak akurat** dan sudah dikoreksi di laporan:
 | `build` | hijau | hijau (2,85s) |
 | `smoke:dev` | pass | pass |
 
+Ditambah **7 test regresi permanen** di
+`apps/api/tests/integration/http-hardening.test.mjs` yang mengunci B1, B3, dan
+aturan wajib-login `/public/students` pada level HTTP sungguhan. Total test
+sekarang **113, semuanya lulus**.
+
 Verifikasi empiris (skrip di luar repo, 7/7 PASS):
 - 3MB ke `/api/v1/registrations` -> HTTP 400 (bukan 413) — parser longgar aktif
 - 9MB -> HTTP 413 `PAYLOAD_TOO_LARGE` — batas tetap ditegakkan
