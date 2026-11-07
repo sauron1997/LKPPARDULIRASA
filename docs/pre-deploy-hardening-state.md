@@ -4,7 +4,7 @@
 > Tujuannya: konteks kritis selamat dari context compaction.
 > Aman untuk di-commit (tidak memuat secret).
 
-Terakhir diperbarui: sesi hardening, **Fase 0 SELESAI**.
+Terakhir diperbarui: sesi hardening, **Fase 0 & Fase 1 SELESAI**.
 
 ---
 
@@ -108,7 +108,7 @@ M12 `docs/admin.service.legacy-reference.js` 68KB.
 ## Progres Fase
 
 - [x] Fase 0 — Baseline, guardrail, titik balik
-- [ ] Fase 1 — Laporan `docs/pre-deploy-evaluation-report.md`
+- [x] Fase 1 — Laporan `docs/pre-deploy-evaluation-report.md` (908 baris, 12 seksi)
 - [ ] Fase 2 — Patch blocker (2A .gitignore ✅, 2B–2G belum)
 - [ ] Fase 3 — Risiko tinggi
 - [ ] Fase 4 — Medium/low
@@ -118,6 +118,36 @@ M12 `docs/admin.service.legacy-reference.js` 68KB.
 ---
 
 ## Catatan Operasional
+
+### Koreksi terhadap audit awal (hasil verifikasi ulang Fase 1)
+
+Tiga klaim audit awal ternyata **tidak akurat** dan sudah dikoreksi di laporan:
+
+1. **PM2 `NODE_ENV`** — audit awal bilang `NODE_ENV` tidak di-set di PM2.
+   Faktanya `deploy/pm2/ecosystem.config.cjs` **sudah** men-set
+   `NODE_ENV: 'production'`. Bukan masalah.
+2. **Jumlah file lint** — bukan 8 file, melainkan **10 file** dengan 13 error.
+3. **H3 severity** — `validateEnvironment` (`env.js:138-140`) mewajibkan
+   `MIDTRANS_SERVER_KEY` di produksi dan throw saat import. Jadi mock-mode
+   bypass **tidak bisa** aktif diam-diam. Severity turun KRITIS -> TINGGI.
+
+### Fakta terverifikasi yang mengubah desain perbaikan
+
+- **B1 wajib skip-global.** `express.json()` di `app.js:103` jalan sebelum
+  route module di `app.js:105`. Parser per-route tidak akan pernah aktif.
+- **B4 pakai `order_id`, bukan `transaction_id`.** Endpoint benar:
+  `GET {api}/v2/{order_id}/status`.
+- **B7 = satu bug.** `dotenv/config` di `env.js:1` me-reinject `.env` nyata
+  saat test. Fix di isolasi env, bukan 8 perbaikan terpisah.
+- **Path upload yang perlu parser longgar:** `/api/v1/registrations`,
+  `/api/v1/media`, `/api/v1/payments` (lihat `routes/index.js:22,29-30,33`).
+
+### Aturan commit (PowerShell)
+
+`Out-File -Encoding utf8` di PS 5.1 menyisipkan BOM ke pesan commit. Gunakan:
+```powershell
+[System.IO.File]::WriteAllText($path, $msg, (New-Object System.Text.UTF8Encoding($false)))
+```
 
 - Perintah dengan output tak terprediksi **wajib byte-capped**.
 - Setelah mengubah kode: `npm run graphify:update` (aturan AGENTS.md).
