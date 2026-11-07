@@ -34,9 +34,16 @@ Catatan:
 ## Urutan Deploy
 
 1. Upload source repo ke folder release.
-2. Jalankan `npm ci`.
+2. Jalankan `npm ci` — **tanpa** `--omit=dev`.
+   `vite`, `eslint`, dan `drizzle-kit` ada di `devDependencies` tetapi
+   dibutuhkan oleh `npm run build` dan `npm run db:migrate`. Menjalankan
+   `npm ci --omit=dev` akan membuat build gagal dengan `vite: not found`.
 3. Siapkan file `.env` produksi.
-4. Jalankan migrasi database yang dibutuhkan.
+4. Jalankan `npm run db:migrate`.
+   **JANGAN** menjalankan `npm run db:seed` di produksi — script itu melakukan
+   `TRUNCATE ... RESTART IDENTITY CASCADE` yang menghapus seluruh data. Sejak
+   hardening, seed menolak berjalan saat `NODE_ENV=production` kecuali diberi
+   flag eksplisit `--force`.
 5. Jalankan `npm run build`.
 6. Start backend dengan PM2 memakai [deploy/pm2/ecosystem.config.cjs](/D:/DATA%20FERRY%20PENTING/LKP%20Parduli%20Rasa/deploy/pm2/ecosystem.config.cjs) yang menjalankan `apps/api/src/index.js`.
 7. Pasang konfigurasi Nginx dari [deploy/nginx/lkp-parduli-rasa.conf.example](/D:/DATA%20FERRY%20PENTING/LKP%20Parduli%20Rasa/deploy/nginx/lkp-parduli-rasa.conf.example).
@@ -50,6 +57,14 @@ Template Nginx ini mengasumsikan:
 - `root` menunjuk ke folder `apps/web/dist`
 - route SPA menggunakan `try_files $uri $uri/ /index.html`
 - backend private di `127.0.0.1:3001`
+
+Tambahan wajib yang sudah ada di template:
+
+- `client_max_body_size 8m` — registrasi siswa mengirim foto sebagai dataUrl
+  base64 (~5,4MB). Tanpa ini Nginx menolak dengan 413 sebelum sampai Express.
+- `style-src` + `font-src` mengizinkan Google Fonts (`fonts.googleapis.com`
+  dan `fonts.gstatic.com`).
+- `gzip`, cache `/assets/`, dan `proxy_read_timeout 120s`.
 
 Setelah menyalin config:
 

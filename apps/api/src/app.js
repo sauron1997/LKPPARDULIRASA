@@ -6,8 +6,61 @@ import { fileURLToPath } from 'node:url';
 import { toNodeHandler } from 'better-auth/node';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
-import { ok, sendError } from './utils/http.js';
+import { sendError } from './utils/http.js';
 import healthRouter from './modules/health/health.routes.js';
+
+/**
+ * Endpoint yang menerima payload JSON besar karena file dikirim sebagai
+ * dataUrl base64. Base64 menambah ~33% ukuran, sehingga parser default
+ * `1mb` selalu menolaknya dengan 413.
+ *
+ * Contoh: registrasi siswa mengirim 2 foto @2MB -> ~5,4MB setelah base64.
+ * Batas 8mb memberi ruang untuk dua file sekaligus plus margin.
+ *
+ * PENTING: parser ini harus dipilih di level app, bukan per-route.
+ * `express.json()` global berjalan sebelum route module ter-mount, jadi
+ * menambahkan parser per-route tidak akan pernah aktif (body sudah
+ * dikonsumsi). Lihat docs/pre-deploy-evaluation-report.md (B1).
+ *
+ * Tambahkan prefix baru di sini jika ada endpoint upload baru.
+ */
+const LARGE_PAYLOAD_PATHS = [
+  `${env.apiBasePath}/v1/registrations`,
+  `${env.apiBasePath}/v1/media`,
+  `${env.apiBasePath}/v1/admin/media`,
+  `${env.apiBasePath}/v1/payments`,
+  `${env.apiBasePath}/v1/admin/payments`,
+  `${env.apiBasePath}/v1/payment-settings`,
+  `${env.apiBasePath}/v1/admin/payment-settings`,
+  `${env.apiBasePath}/v1/admin/content`,
+  `${env.apiBasePath}/v1/admin/classroom`,
+  `${env.apiBasePath}/v1/admin/assessments`,
+  `${env.apiBasePath}/v1/student/assessments`,
+  `${env.apiBasePath}/v1/student/messages`,
+  `${env.apiBasePath}/v1/admin/messages`,
+];
+
+function isLargePayloadPath(req) {
+  const requestPath = String(req.path || '');
+
+  return LARGE_PAYLOAD_PATHS.some(
+    (prefix) => requestPath === prefix || requestPath.startsWith(`${prefix}/`),
+  );
+}
+
+const parseDefaultJsonBody = express.json({ limit: '1mb' });
+const parseLargeJsonBody = express.json({ limit: '8mb' });
+
+/**
+ * Pilih parser berdasarkan path. Request non-JSON (mis. multipart/form-data)
+ * tetap dilewatkan tanpa dikonsumsi, sehingga parser multipart per-route
+ * (utils/multipart.js) masih berfungsi.
+ */
+function jsonBodyParser(req, res, next) {
+  const parser = isLargePayloadPath(req) ? parseLargeJsonBody : parseDefaultJsonBody;
+
+  return parser(req, res, next);
+}
 
 const defaultRouteModules = [
   {
@@ -100,7 +153,7 @@ export async function createApp(options = {}) {
 
   mountAuthHandler(app, authHandler);
 
-  app.use(express.json({ limit: '1mb' }));
+  app.use(jsonBodyParser);
 
   await mountRouteModules(app, routeModules);
 

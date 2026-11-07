@@ -234,7 +234,11 @@ export function createPaymentsService(options = {}) {
         customer_details: customerDetails || {},
         item_details: itemDetails || [],
         callbacks: {
-          finish: `${paymentConfig.webhookBaseUrl}/v1/payments/${paymentId}/status`,
+          // Midtrans membuka URL ini via HTTP GET di browser pelanggan.
+          // enrollment_id diteruskan sebagai fallback agar handler GET tetap
+          // bisa mengarahkan ke halaman pembayaran yang tepat.
+          finish: `${paymentConfig.webhookBaseUrl}/v1/payments/${paymentId}/status`
+            + `?enrollment_id=${encodeURIComponent(enrollmentId ?? '')}`,
         },
         expiry: {
           start_time: now.toISOString().replace(/\.\d{3}Z$/, '+07:00'),
@@ -695,7 +699,8 @@ export function createPaymentsService(options = {}) {
       try {
         const authString = Buffer.from(`${paymentConfig.midtransServerKey}:`).toString('base64');
         const statusResponse = await fetch(
-          `${paymentConfig.snapBaseUrl}/${payment.transactionId}/status`,
+          // Core API Midtrans: GET /v2/{order_id}/status
+          `${paymentConfig.apiBaseUrl}/${paymentId}/status`,
           {
             headers: {
               Authorization: `Basic ${authString}`,
@@ -710,15 +715,29 @@ export function createPaymentsService(options = {}) {
             order_id: paymentId,
             transaction_status: statusData.transaction_status,
             status_code: statusData.status_code,
-            gross_amount: statusData.gross_amount,
+            // Midtrans mengembalikan gross_amount sebagai string ("150000.00").
+            // Signature dihitung dari representasi ini, jadi harus dinormalisasi
+            // agar konsisten dengan payload webhook asli.
+            gross_amount: String(statusData.gross_amount ?? ''),
             signature_key: statusData.signature_key,
             payment_type: statusData.payment_type,
             transaction_id: statusData.transaction_id,
             transaction_time: statusData.transaction_time,
           });
         }
-      } catch {
-        // Silently fail on status check - webhook will handle it
+
+        console.warn('[payments] status check returned non-OK response', {
+          paymentId,
+          status: statusResponse.status,
+        });
+      } catch (error) {
+        // Jangan gagalkan request hanya karena pengecekan status bermasalah —
+        // webhook Midtrans tetap menjadi sumber kebenaran. Tetapi error harus
+        // terlihat di log, bukan ditelan diam-diam.
+        console.warn('[payments] status check failed', {
+          paymentId,
+          message: error?.message || String(error),
+        });
       }
     }
 

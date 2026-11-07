@@ -5,7 +5,12 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['**/dist/**']),
+  // `.claude/**` berisi tooling pihak ketiga (RuFlo statusline helper), bukan
+  // kode aplikasi. File itu memakai directive eslint-disable untuk rule
+  // TypeScript yang tidak dimuat di config ini, sehingga selalu menghasilkan
+  // "Definition for rule ... was not found" dan tidak bisa diperbaiki dari sisi
+  // aplikasi.
+  globalIgnores(['**/dist/**', '.claude/**']),
   {
     files: ['apps/web/src/**/*.{js,jsx}'],
     extends: [

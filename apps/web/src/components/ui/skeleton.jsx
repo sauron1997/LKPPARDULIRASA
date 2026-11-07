@@ -13,7 +13,9 @@
  */
 import { cn } from "../../lib/utils";
 
-export function Skeleton({ className, as: Component = "div", ...props }) {
+export function Skeleton({ className, as, ...props }) {
+  const Component = as || "div";
+
   return (
     <Component
       aria-hidden="true"

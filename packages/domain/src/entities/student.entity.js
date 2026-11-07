@@ -39,6 +39,7 @@ export function isActiveStudent(student) {
  */
 export function sanitizeStudent(student) {
  if (!student) return null;
- const { password, ...safe } = student;
+  // `password` sengaja dibuang agar tidak pernah keluar dari domain layer.
+  const { password: _password, ...safe } = student;
  return safe;
 }

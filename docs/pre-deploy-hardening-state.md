@@ -4,7 +4,7 @@
 > Tujuannya: konteks kritis selamat dari context compaction.
 > Aman untuk di-commit (tidak memuat secret).
 
-Terakhir diperbarui: sesi hardening, **Fase 0 & Fase 1 SELESAI**.
+Terakhir diperbarui: sesi hardening, **Fase 0, 1 & 2 SELESAI**.
 
 ---
 
@@ -109,7 +109,7 @@ M12 `docs/admin.service.legacy-reference.js` 68KB.
 
 - [x] Fase 0 — Baseline, guardrail, titik balik
 - [x] Fase 1 — Laporan `docs/pre-deploy-evaluation-report.md` (908 baris, 12 seksi)
-- [ ] Fase 2 — Patch blocker (2A .gitignore ✅, 2B–2G belum)
+- [x] Fase 2 — Patch blocker B1–B7 SELESAI (semua gate hijau)
 - [ ] Fase 3 — Risiko tinggi
 - [ ] Fase 4 — Medium/low
 - [ ] Fase 5 — Verifikasi berurutan
@@ -143,6 +143,63 @@ Tiga klaim audit awal ternyata **tidak akurat** dan sudah dikoreksi di laporan:
   `/api/v1/media`, `/api/v1/payments` (lihat `routes/index.js:22,29-30,33`).
 
 ### Aturan commit (PowerShell)
+
+### Hasil Fase 2 (gate 2H) — semua hijau
+
+| Gate | Baseline | Sesudah Fase 2 |
+|---|---|---|
+| `eslint .` | 13 errors | **0 problems** (exit 0) |
+| `npm test` | 106 tests · 98 pass · **8 fail** | 106 tests · **106 pass · 0 fail** |
+| `verify:modules` | 12/12 | 12/12 |
+| `verify:architecture` | 11.594 | **11.688** (+94 dari file baru) |
+| `build` | hijau | hijau (2,85s) |
+| `smoke:dev` | pass | pass |
+
+Verifikasi empiris (skrip di luar repo, 7/7 PASS):
+- 3MB ke `/api/v1/registrations` -> HTTP 400 (bukan 413) — parser longgar aktif
+- 9MB -> HTTP 413 `PAYLOAD_TOO_LARGE` — batas tetap ditegakkan
+- 3MB ke `/api/v1/public/contact-messages` -> 413 — endpoint biasa tetap 1MB
+- `GET /api/v1/payments/pay-2026-001/status` -> 302 (bukan 404)
+- `GET ...?enrollment_id=enr-2026-001` -> 302 ke `/payment/enr-2026-001`
+- `GET /api/v1/public/students` -> 401 `UNAUTHORIZED` (keputusan c)
+- `GET /api/v1/public/landing` -> 200 (tetap publik)
+
+### TEMUAN BARU saat Fase 2 — bug pre-existing di `seed.js`
+
+`apps/api/src/db/seed.js` memakai `new URL(import.meta.url).pathname` untuk
+mendeteksi "dijalankan langsung". Di Windows nilainya URL-encoded dengan garis
+miring depan (`/D:/DATA%20FERRY...`), sedangkan `process.argv[1]` memakai
+backslash dan spasi asli. Keduanya **tidak pernah sama**, sehingga
+`npm run db:seed` **diam-diam tidak menjalankan apa pun** (exit 0, tanpa output).
+
+Diperbaiki dengan `fileURLToPath()` + `resolve()`. Seed kini benar-benar
+berjalan (terbukti: mode dev menampilkan `TRUNCATE TABLE ...` dan gagal di
+Postgres yang tidak aktif, seperti yang seharusnya).
+
+Catatan: bug ini menjelaskan kenapa guard B6 awal tidak terpicu. Setelah fix,
+guard terbukti bekerja — `NODE_ENV=production` tanpa `--force` -> exit 1 dengan
+pesan `DITOLAK: db:seed akan menghapus SELURUH data...`.
+
+### Keputusan user yang mengikat Fase 2
+
+1. **Node VPS = 22 LTS** -> `--import` di script test boleh dipakai (dipakai).
+2. **`/api/v1/public/students` = WAJIB LOGIN** -> `requireAuth()` ditambahkan.
+3. **Fase 2 dikerjakan penuh** (B1–B7).
+
+### File yang berubah di Fase 2
+
+Kode: `app.js`, `errorHandler.js`, `config/payment.js`, `config/env.js`,
+`middleware/errorHandler.js`, `modules/payments/payments.routes.js`,
+`modules/payments/payments.service.js`, `modules/public/public.routes.js`,
+`db/seed.js`, `modules/auth/auth.service.js`, `modules/courses/courses.service.js`,
+`repositories/schedule.drizzle-repo.js`, `components/ui/skeleton.jsx`,
+`components/SEO/SEO.jsx`, `entities/student.entity.js`,
+`use-cases/schedule.usecase.js`, `use-cases/student.usecase.js`
+
+Baru: `apps/api/tests/setup.mjs`, `apps/web/src/components/SEO/seoSchema.js`
+
+Konfigurasi: `eslint.config.js`, `package.json`,
+`deploy/nginx/lkp-parduli-rasa.conf.example`, `deploy/README.md`
 
 `Out-File -Encoding utf8` di PS 5.1 menyisipkan BOM ke pesan commit. Gunakan:
 ```powershell

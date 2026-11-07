@@ -1,4 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   getDefaultAccreditations,
   getDefaultAccounts,
@@ -90,6 +92,41 @@ function flattenThreadMessages(threads, channel) {
       }))
       : []
   ));
+}
+
+/**
+ * SAFETY GUARD — seed menghapus SELURUH data (TRUNCATE ... RESTART IDENTITY
+ * CASCADE). Di produksi ini tidak bisa di-undo.
+ *
+ * Dipanggil di paling awal `seedDatabase()`, sebelum koneksi database dibuka,
+ * sehingga penolakan terjadi tanpa efek samping apa pun.
+ *
+ * Diperlukan flag eksplisit `--force` agar seed tetap bisa dipakai sengaja
+ * (mis. membangun ulang database staging/preview).
+ */
+async function assertSeedAllowed() {
+  if (!env.isProduction) {
+    return;
+  }
+
+  if (!process.argv.includes('--force')) {
+    console.error(
+      'DITOLAK: db:seed akan menghapus SELURUH data di database ini\n'
+      + '(TRUNCATE ... RESTART IDENTITY CASCADE).\n'
+      + '\n'
+      + 'Jika ini memang disengaja, jalankan:\n'
+      + '  npm run db:seed -- --force\n',
+    );
+    process.exit(1);
+  }
+
+  console.warn(
+    'PERINGATAN: menghapus SELURUH data produksi dalam 5 detik.\n'
+    + 'Tekan Ctrl+C untuk membatalkan.',
+  );
+  await new Promise((resolve) => {
+    setTimeout(resolve, 5000);
+  });
 }
 
 async function resetTables(database) {
@@ -227,6 +264,9 @@ async function provisionAuthAccount(database, account, student = null, enrollmen
 }
 
 export async function seedDatabase() {
+  // Dijalankan paling awal: tolak sebelum koneksi DB dibuka / data disentuh.
+  await assertSeedAllowed();
+
   if (!env.databaseUrl) {
     throw new Error('DATABASE_URL is not configured.');
   }
@@ -543,7 +583,29 @@ export async function seedDatabase() {
   };
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) {
+/**
+ * Deteksi "dijalankan langsung sebagai script" (`npm run db:seed`).
+ *
+ * `new URL(import.meta.url).pathname` TIDAK bisa dipakai di Windows: nilainya
+ * berupa path URL-encoded dengan garis miring depan (`/D:/DATA%20FERRY...`),
+ * sedangkan `process.argv[1]` memakai backslash dan spasi asli
+ * (`D:\DATA FERRY...`). Keduanya tidak pernah sama, sehingga blok ini tidak
+ * pernah dieksekusi dan `npm run db:seed` diam-diam tidak melakukan apa pun.
+ *
+ * `fileURLToPath` + `resolve` menghasilkan bentuk native yang bisa dibandingkan
+ * dengan aman di Windows maupun Linux.
+ */
+function isRunDirectly() {
+  const scriptPath = process.argv[1];
+
+  if (!scriptPath) {
+    return false;
+  }
+
+  return resolve(scriptPath) === resolve(fileURLToPath(import.meta.url));
+}
+
+if (isRunDirectly()) {
   seedDatabase()
     .then((result) => {
       console.log('Database seed complete.');

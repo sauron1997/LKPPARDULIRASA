@@ -1,6 +1,6 @@
-import { createBackendContext, rebuildMediaLibrary } from '../../runtime/backend-context.js';
+import { createBackendContext } from '../../runtime/backend-context.js';
 import { ensure } from '../../runtime/errors.js';
-import { slugify, formatCurrency } from '@lkp-parduli-rasa/domain/use-cases';
+import { formatCurrency } from '@lkp-parduli-rasa/domain/use-cases';
 import {
   canUseDatabaseCoursePersistence,
   createPersistedCourse,

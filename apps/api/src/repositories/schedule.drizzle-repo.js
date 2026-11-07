@@ -2,7 +2,7 @@
  * Schedule Repository — Drizzle/PostgreSQL implementation.
  * Covers scheduleSessions + scheduleAssignments.
  */
-import { eq, and } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { scheduleSessions, scheduleAssignments } from '../db/schema/learning.js';
 
 export function createScheduleSessionDrizzleRepo(db) {

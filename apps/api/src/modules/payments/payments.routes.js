@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { createPaymentsService } from './payments.service.js';
 import { asyncHandler, created, ok } from '../../utils/http.js';
 import { loadAppSession, requireAppRole } from '../../auth/session.js';
+import { env } from '../../config/env.js';
 
 const router = Router();
 const adminRouter = Router();
@@ -90,6 +91,33 @@ router.post('/:paymentId/proof', asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, error: { code: 'PAYMENT_NOT_FOUND', message: 'Pembayaran tidak ditemukan.' } });
   }
   ok(res, payment);
+}));
+
+/**
+ * Midtrans mengarahkan browser pelanggan via HTTP GET ke `callbacks.finish`
+ * (lihat payments.service.js). Tanpa handler GET, Express mengembalikan 404
+ * dan pelanggan mengira pembayarannya gagal.
+ *
+ * Handler ini HANYA me-redirect ke halaman pembayaran frontend. Sengaja tidak
+ * memanggil checkPaymentStatus() agar:
+ *   - tidak membebani API Midtrans dari request browser,
+ *   - tidak bergantung pada kredensial Midtrans yang valid,
+ *   - tetap bekerja walau pengecekan status sedang gagal.
+ * Status akan di-refresh oleh halaman frontend via POST /:paymentId/status.
+ */
+router.get('/:paymentId/status', asyncHandler(async (req, res) => {
+  const payment = await paymentsService.getAccessiblePayment(req.params.paymentId, {
+    actor: await loadOptionalActor(req),
+    accessToken: req.query?.token || '',
+  }).catch(() => null);
+
+  const enrollmentId = payment?.enrollmentId || req.query?.enrollment_id || '';
+  const redirectTarget = enrollmentId
+    ? `${env.clientOrigin}/payment/${encodeURIComponent(enrollmentId)}`
+    : `${env.clientOrigin}/`;
+
+  res.set('Cache-Control', 'no-store');
+  res.redirect(302, redirectTarget);
 }));
 
 // Check/refresh payment status

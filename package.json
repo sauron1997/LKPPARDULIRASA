@@ -29,13 +29,13 @@
     "db:studio": "drizzle-kit studio",
     "auth:generate": "npx @better-auth/cli@latest generate",
     "auth:secret": "npx @better-auth/cli@latest secret",
-    "test": "node --test apps/api/tests/**/*.test.mjs packages/domain/tests/**/*.test.mjs",
-    "test:api": "node --test apps/api/tests/**/*.test.mjs",
-    "test:domain": "node --test packages/domain/tests/**/*.test.mjs",
-    "test:watch": "node --test --watch apps/api/tests/**/*.test.mjs",
+    "test": "node --import ./apps/api/tests/setup.mjs --test apps/api/tests/**/*.test.mjs packages/domain/tests/**/*.test.mjs",
+    "test:api": "node --import ./apps/api/tests/setup.mjs --test apps/api/tests/**/*.test.mjs",
+    "test:domain": "node --import ./apps/api/tests/setup.mjs --test packages/domain/tests/**/*.test.mjs",
+    "test:watch": "node --import ./apps/api/tests/setup.mjs --test --watch apps/api/tests/**/*.test.mjs",
     "verify:modules": "node scripts/verify-modules.mjs",
     "verify:architecture": "node scripts/verify-architecture.mjs",
-    "verify:all": "node scripts/verify-modules.mjs && node scripts/verify-architecture.mjs && node --test apps/api/tests/**/*.test.mjs packages/domain/tests/**/*.test.mjs && node scripts/dev-smoke.mjs full"
+    "verify:all": "node scripts/verify-modules.mjs && node scripts/verify-architecture.mjs && node --import ./apps/api/tests/setup.mjs --test apps/api/tests/**/*.test.mjs packages/domain/tests/**/*.test.mjs && node scripts/dev-smoke.mjs full"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",

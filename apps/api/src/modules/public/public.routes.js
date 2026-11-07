@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { createPublicService } from './public.service.js';
 import { asyncHandler, created, ok } from '../../utils/http.js';
+import { requireAuth } from '../../middleware/requireAuth.js';
 
 const router = Router();
 const publicService = createPublicService();
@@ -41,7 +42,17 @@ router.get('/accreditations', asyncHandler(async (req, res) => {
   ok(res, publicService.listAccreditations());
 }));
 
-router.get('/students', asyncHandler(async (req, res) => {
+/**
+ * Data siswa TIDAK lagi publik (kepatuhan UU PDP).
+ *
+ * Sebelumnya endpoint ini terbuka tanpa autentikasi dan membocorkan NIS +
+ * status pembayaran setiap siswa. Sekarang wajib login.
+ *
+ * Catatan: `requireAuth` memverifikasi sesi Better Auth. Bila kelak endpoint
+ * ini perlu diakses siswa untuk melihat rekan sekelas, pertimbangkan
+ * `requireAppRole(['admin', 'student'])` + pembatasan field lebih lanjut.
+ */
+router.get('/students', requireAuth(), asyncHandler(async (req, res) => {
   ok(res, publicService.listPublicStudents(req.query || {}));
 }));
 

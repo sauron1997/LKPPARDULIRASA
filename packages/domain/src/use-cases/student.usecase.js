@@ -3,7 +3,7 @@
  */
 
 import { ensure } from './errors.js';
-import { normalizeLoginIdentifier, getAccountIdentifiers, findCourseByReference, findEnrollmentByReference, buildSessionUser, cloneValue } from './helpers.js';
+import { normalizeLoginIdentifier, getAccountIdentifiers, findCourseByReference, findEnrollmentByReference, buildSessionUser } from './helpers.js';
 
 /**
  * @param {Object} deps

@@ -1,9 +1,7 @@
 import { Helmet } from 'react-helmet-async';
+import { SITE_NAME, SITE_URL, DEFAULT_IMAGE, DEFAULT_DESC } from './seoSchema';
 
-const SITE_NAME = 'LKP Parduli Rasa Komputer';
-const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://pardulirasa.id';
-const DEFAULT_IMAGE = `${SITE_URL}/og-image.jpg`;
-const DEFAULT_DESC = 'Lembaga Kursus & Pelatihan Komputer — Program kursus Microsoft Office, Desain Grafis, dan AutoCAD dengan biaya terjangkau.';
+export { ORGANIZATION_JSON_LD } from './seoSchema';
 
 /**
  * SEO Component - Enhanced with full Open Graph, Twitter Card, and JSON-LD support.
@@ -65,17 +63,3 @@ export default function SEO({
   );
 }
 
-/**
- * Organization JSON-LD schema — add to root layout or homepage.
- */
-export const ORGANIZATION_JSON_LD = {
-  '@context': 'https://schema.org',
-  '@type': 'EducationalOrganization',
-  name: SITE_NAME,
-  description: DEFAULT_DESC,
-  url: SITE_URL,
-  areaServed: {
-    '@type': 'Country',
-    name: 'Indonesia',
-  },
-};

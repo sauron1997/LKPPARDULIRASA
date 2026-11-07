@@ -1,4 +1,17 @@
-import 'dotenv/config';
+/**
+ * Muat `.env` hanya di luar mode test.
+ *
+ * `dotenv` membaca file `.env` dan menulisnya ke `process.env`. Saat test
+ * berjalan, ini berbahaya: test yang sengaja mengosongkan `DATABASE_URL`
+ * (agar berjalan di mode memori) akan di-reinject kembali dengan nilai nyata
+ * dari `.env`, sehingga test menyentuh PostgreSQL sungguhan dan gagal.
+ *
+ * `NODE_ENV=test` di-set oleh `apps/api/tests/setup.mjs` sebelum modul ini
+ * di-import (lihat script `test` di package.json).
+ */
+if (process.env.NODE_ENV !== 'test') {
+  await import('dotenv/config');
+}
 
 function parsePort(value, fallback) {
   const parsed = Number.parseInt(value || '', 10);

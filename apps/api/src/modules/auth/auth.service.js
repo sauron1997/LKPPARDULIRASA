@@ -2,7 +2,7 @@
  * Auth Service — zero dependency on legacy admin.service.js (Phase 8migration).
  */
 import { createBackendContext } from '../../runtime/backend-context.js';
-import { ensure, createServiceError } from '../../runtime/errors.js';
+import { ensure } from '../../runtime/errors.js';
 import { normalizeLoginIdentifier, getAccountIdentifiers, buildSessionUser, findCourseByReference, findEnrollmentByReference } from '@lkp-parduli-rasa/domain/domain-relations';
 
 function createSessionToken() {

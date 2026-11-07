@@ -7,11 +7,8 @@ import {
  VALID_SESSION_STATUSES,
  sortSessionsAsc,
  parseDateTime,
- isEnrollmentAssignable,
  normalizeSessionPayload,
  decorateSession,
- getSessionAssignments,
- getSessionAttendance,
  createAssignmentsForSession,
 } from './schedule-helpers.js';
 
