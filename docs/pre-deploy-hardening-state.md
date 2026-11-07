@@ -4,7 +4,7 @@
 > Tujuannya: konteks kritis selamat dari context compaction.
 > Aman untuk di-commit (tidak memuat secret).
 
-Terakhir diperbarui: sesi hardening, Fase 0.
+Terakhir diperbarui: sesi hardening, **Fase 0 SELESAI**.
 
 ---
 
@@ -15,7 +15,9 @@ Terakhir diperbarui: sesi hardening, Fase 0.
 | HEAD sebelum hardening | `2eb5de89cfde087c37ecf70677647ffa02a69b38` |
 | Branch awal | `main` |
 | Branch kerja | `deploy/hostinger-hardening` |
-| Tag rollback | `pre-hardening-<timestamp>` |
+| Commit baseline | `50ed273` — `chore: baseline WIP + guardrail pra-deploy Hostinger` |
+| Tag rollback | `pre-hardening-20261108-0102` |
+| Working tree | bersih (`.env` di-ignore, tidak pernah masuk history) |
 
 File modified sebelum hardening dimulai (12):
 `apps/api/package.json`, `apps/web/src/components/Sidebar/Sidebar.jsx`,
@@ -28,7 +30,25 @@ File modified sebelum hardening dimulai (12):
 `apps/web/src/pages/dashboard/DashboardHome.jsx`,
 `apps/web/src/pages/dashboard/PembayaranPage.jsx`,
 `docs/deployment-workflow.md`, `package-lock.json`.
-Plus `.env` (untracked, **tidak boleh** di-commit).
+Plus `.env` (untracked, **tidak boleh** di-commit) — kini sudah di-ignore.
+
+---
+
+## Baseline Bukti (Fase 0.5)
+
+Disimpan di `%TEMP%\lkp-baseline\` (di luar repo, tidak ikut ter-commit).
+
+| Check | Hasil baseline | Target setelah hardening |
+|---|---|---|
+| `npm run lint` | ❌ **13 errors, 0 warnings** (8 file) | 0 problems |
+| `npm test` | ❌ **106 tests · 98 pass · 8 fail** (29× ECONNREFUSED ke PG nyata) | 106 pass, 0 fail |
+| `npm run verify:modules` | ✅ 12/12 pass | tetap 12/12 |
+| `npm run verify:architecture` | ✅ 11.594 checks pass | tetap ≥11.594 |
+| `npm run build` | ✅ built, `dist/index.html` 1.42 kB, warning chunk >500 kB | tetap hijau |
+| `npm run smoke:dev` | ✅ `dev smoke (full) passed` | tetap pass |
+
+Catatan penting: `verify:architecture` **lulus** meski ada 13 error lint → kedua
+gate ini independen, jadi perbaikan lint tidak akan merusak guardrail.
 
 ---
 
