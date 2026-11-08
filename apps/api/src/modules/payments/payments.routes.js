@@ -4,6 +4,7 @@ import { createPaymentsService } from './payments.service.js';
 import { asyncHandler, created, ok } from '../../utils/http.js';
 import { loadAppSession, requireAppRole } from '../../auth/session.js';
 import { env } from '../../config/env.js';
+import { webhookLimiter } from '../../middleware/rateLimit.js';
 
 const router = Router();
 const adminRouter = Router();
@@ -44,7 +45,7 @@ router.post('/', requireAppRole(['admin', 'student']), asyncHandler(async (req, 
 }));
 
 // Midtrans webhook endpoint
-router.post('/webhook/midtrans', asyncHandler(async (req, res) => {
+router.post('/webhook/midtrans', webhookLimiter, asyncHandler(async (req, res) => {
   const result = await paymentsService.handleMidtransNotification(req.body || {});
   ok(res, result);
 }));

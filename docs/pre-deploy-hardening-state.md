@@ -4,7 +4,7 @@
 > Tujuannya: konteks kritis selamat dari context compaction.
 > Aman untuk di-commit (tidak memuat secret).
 
-Terakhir diperbarui: sesi hardening, **Fase 0, 1 & 2 SELESAI**.
+Terakhir diperbarui: sesi hardening, **Fase 0, 1, 2 & 3 SELESAI**.
 
 ---
 
@@ -110,6 +110,7 @@ M12 `docs/admin.service.legacy-reference.js` 68KB.
 - [x] Fase 0 — Baseline, guardrail, titik balik
 - [x] Fase 1 — Laporan `docs/pre-deploy-evaluation-report.md` (908 baris, 12 seksi)
 - [x] Fase 2 — Patch blocker B1–B7 SELESAI (semua gate hijau)
+- [x] Fase 3 — Risiko tinggi H1–H6 SELESAI (semua gate hijau)
 - [ ] Fase 3 — Risiko tinggi
 - [ ] Fase 4 — Medium/low
 - [ ] Fase 5 — Verifikasi berurutan
@@ -205,6 +206,49 @@ Baru: `apps/api/tests/setup.mjs`, `apps/web/src/components/SEO/seoSchema.js`
 
 Konfigurasi: `eslint.config.js`, `package.json`,
 `deploy/nginx/lkp-parduli-rasa.conf.example`, `deploy/README.md`
+
+---
+
+## Fase 3 — Risiko Tinggi (H1–H6) SELESAI
+
+| ID | Perbaikan | Bukti |
+|---|---|---|
+| **H1** | `express-rate-limit@^8.7.3` (sebelumnya **tidak ter-declare**). Limiter: auth 10/15mnt, public-write 20/10mnt, webhook 120/mnt, API global 300/mnt. `/health`, `/ready`, `/diagnostics`, `/public/landing` dikecualikan. | 40 request ke `/health` & `/landing` tanpa 429; login → 429 `TOO_MANY_AUTH_ATTEMPTS` |
+| **H2** | Session TTL 7 hari (`expiresAt`). Session kedaluwarsa dihapus saat dibaca. Session lama tanpa `expiresAt` dianggap kedaluwarsa. | `expiresAt` dikembalikan; session kedaluwarsa & tanpa TTL ditolak |
+| **H3** | `timingSafeEqual` via `safeCompare()` menggantikan `!==`. | signature palsu → `Invalid signature key`; signature valid lolos |
+| **H4** | Graceful shutdown SIGTERM/SIGINT: `server.close()` → `closeDatabasePool()` → exit, timeout paksa 10s. | `closeDatabasePool()` ditambahkan di `db/client.js` |
+| **H5** | `/ready` menjalankan `select 1` dengan timeout 2s; 503 bila gagal. Detail error hanya di luar produksi. | `/ready` → 503 `database=unreachable` saat DB mati (sebelumnya selalu 200) |
+| **H6** | `npm ci` tanpa `--omit=dev` didokumentasikan di `deploy/README.md`. | selesai di Fase 2 |
+
+### Gate Fase 3
+
+| Gate | Fase 2 | Fase 3 |
+|---|---|---|
+| `eslint .` | 0 | **0** |
+| `npm test` | 113 | **121** (semua lulus) |
+| `verify:modules` | 12/12 | 12/12 |
+| `verify:architecture` | 11.688 | **11.847** |
+| `build` | hijau | hijau |
+| `smoke:dev` | pass | pass |
+
+Test regresi baru: `apps/api/tests/integration/phase3-hardening.test.mjs` (8 test).
+
+### Catatan H2 — keputusan yang diambil
+
+Dipilih **opsi (a) incremental**: tambah `expiresAt` dengan session tetap
+in-memory. Alasan: non-breaking, tidak menyentuh `localStorage`/`apiClient.js`,
+dan bisa di-upgrade ke cookie `HttpOnly` kapan saja tanpa rework.
+
+**Follow-up yang masih terbuka (bukan blocker):**
+- Session masih in-memory → semua pengguna ter-logout saat PM2 restart.
+- Token masih di `localStorage` → rentan bila ada XSS.
+- Rekomendasi jangka menengah: pindah ke cookie `HttpOnly; Secure; SameSite=Lax`
+  (Better Auth mendukung native).
+
+### Catatan H1 — IP di belakang Nginx
+
+`app.js` sudah men-set `trust proxy = 1` saat produksi, sehingga `req.ip`
+berisi IP klien nyata. Tanpa itu semua pengunjung akan berbagi satu kuota.
 
 `Out-File -Encoding utf8` di PS 5.1 menyisipkan BOM ke pesan commit. Gunakan:
 ```powershell

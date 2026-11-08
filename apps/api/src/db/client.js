@@ -33,3 +33,20 @@ export function requireDb() {
 
   return db;
 }
+
+/**
+ * Tutup pool PostgreSQL dengan rapi.
+ *
+ * Dipanggil saat graceful shutdown (SIGTERM/SIGINT). Tanpa ini, koneksi
+ * menggantung sampai server-side timeout dan PostgreSQL menumpuk backend
+ * process setiap kali PM2 me-restart aplikasi.
+ *
+ * Aman dipanggil walau database tidak dikonfigurasi (mode memori).
+ */
+export async function closeDatabasePool() {
+  if (!pool) {
+    return;
+  }
+
+  await pool.end();
+}

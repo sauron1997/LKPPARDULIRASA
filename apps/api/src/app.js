@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { toNodeHandler } from 'better-auth/node';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { apiLimiter, isRateLimitExemptPath } from './middleware/rateLimit.js';
 import { sendError } from './utils/http.js';
 import healthRouter from './modules/health/health.routes.js';
 
@@ -150,6 +151,12 @@ export async function createApp(options = {}) {
   // Health, readiness, and diagnostics endpoints
   app.use('/', healthRouter);
   app.use(env.apiBasePath, healthRouter);
+
+  // Jaring pengaman umum. Health/readiness/landing dikecualikan agar
+  // monitoring dan halaman depan tidak pernah terkena 429.
+  app.use((req, res, next) => (
+    isRateLimitExemptPath(req.path) ? next() : apiLimiter(req, res, next)
+  ));
 
   mountAuthHandler(app, authHandler);
 

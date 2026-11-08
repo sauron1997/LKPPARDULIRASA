@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { createPublicService } from './public.service.js';
 import { asyncHandler, created, ok } from '../../utils/http.js';
 import { requireAuth } from '../../middleware/requireAuth.js';
+import { publicWriteLimiter } from '../../middleware/rateLimit.js';
 
 const router = Router();
 const publicService = createPublicService();
@@ -56,7 +57,7 @@ router.get('/students', requireAuth(), asyncHandler(async (req, res) => {
   ok(res, publicService.listPublicStudents(req.query || {}));
 }));
 
-router.post('/contact-messages', asyncHandler(async (req, res) => {
+router.post('/contact-messages', publicWriteLimiter, asyncHandler(async (req, res) => {
   created(res, await publicService.submitContactMessage(req.body || {}));
 }));
 

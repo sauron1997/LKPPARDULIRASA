@@ -9,6 +9,32 @@ function createSessionToken() {
   return `session-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/**
+ * Masa berlaku session.
+ *
+ * Sebelumnya session tidak pernah kedaluwarsa: token yang bocor berlaku
+ * selamanya sampai server di-restart. 7 hari dipilih agar sejalan dengan
+ * kebiasaan pengguna aplikasi kursus (login mingguan) tanpa membiarkan token
+ * hidup tanpa batas.
+ */
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function isSessionExpired(session, nowMs) {
+  if (!session?.expiresAt) {
+    // Session lama (dibuat sebelum TTL diperkenalkan) tidak punya expiresAt.
+    // Dianggap kedaluwarsa agar tidak ada token abadi yang tertinggal.
+    return true;
+  }
+
+  const expiresAtMs = Date.parse(session.expiresAt);
+
+  if (Number.isNaN(expiresAtMs)) {
+    return true;
+  }
+
+  return expiresAtMs <= nowMs;
+}
+
 export function extractBearerToken(input) {
   const header = String(input || '').trim();
   if (!header) return '';
@@ -59,6 +85,8 @@ export function createAuthService(options = {}) {
 
       const token = createSessionToken();
       const sessionUser = buildSessionUserLocal(account);
+      const createdAt = context.now();
+      const expiresAt = new Date(Date.parse(createdAt) + SESSION_TTL_MS).toISOString();
 
       repositories.sessions.insert({
         id: token,
@@ -66,9 +94,11 @@ export function createAuthService(options = {}) {
         accountId: account.id,
         studentId: account.studentId,
         role: account.role || 'student',
-        createdAt: context.now(),});
+        createdAt,
+        expiresAt,
+      });
 
-      return { token, account, user: sessionUser };
+      return { token, account, user: sessionUser, expiresAt };
     },
 
     login(payload = {}) {
@@ -79,6 +109,14 @@ export function createAuthService(options = {}) {
       if (!token) return null;
       const session = repositories.sessions.raw().find((s) => String(s.token) === String(token)) || null;
       if (!session) return null;
+
+      // Session kedaluwarsa diperlakukan sama seperti tidak ada: dibersihkan
+      // agar tidak menumpuk di memori, lalu dianggap tidak valid.
+      if (isSessionExpired(session, Date.now())) {
+        repositories.sessions.remove(session.id);
+        return null;
+      }
+
       const account = repositories.accounts.raw().find((a) => String(a.id) === String(session.accountId)) || null;
       if (!account) return null;
       return buildSessionUserLocal(account);

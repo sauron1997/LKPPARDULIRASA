@@ -5,6 +5,7 @@ import { findPersistedIdentityByIdentifier } from '../auth/auth.persistence.js';
 import { auth } from '../../auth/index.js';
 import { asyncHandler, created, ok } from '../../utils/http.js';
 import { HttpError } from '../../utils/http.js';
+import { publicWriteLimiter } from '../../middleware/rateLimit.js';
 
 const router = Router();
 const registrationsService = createRegistrationsService();
@@ -28,7 +29,7 @@ router.get('/options', asyncHandler(async (req, res) => {
   ok(res, registrationsService.getFormOptions());
 }));
 
-router.post('/', asyncHandler(async (req, res) => {
+router.post('/', publicWriteLimiter, asyncHandler(async (req, res) => {
   const registration = await registrationsService.createRegistration(req.body || {});
 
   try {

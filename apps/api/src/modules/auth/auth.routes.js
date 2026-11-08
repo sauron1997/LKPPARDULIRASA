@@ -10,6 +10,7 @@ import {
 import { asyncHandler, HttpError, ok } from '../../utils/http.js';
 import { auth } from '../../auth/index.js';
 import { loadAppSession, requireAppSession } from '../../auth/session.js';
+import { authLimiter } from '../../middleware/rateLimit.js';
 
 const authService = createAuthService();
 
@@ -161,7 +162,7 @@ async function handleLogout(req, res) {
 export function createAuthRouter() {
   const router = Router();
 
-  router.post('/login', asyncHandler(handleLogin));
+router.post('/login', authLimiter, asyncHandler(handleLogin));
   router.get('/session', requireAppSession(), asyncHandler(handleSession));
   router.get('/me', requireAppSession(), asyncHandler(handleMe));
   router.post('/logout', requireAppSession(), asyncHandler(handleLogout));

@@ -1,5 +1,5 @@
 ﻿import { and, desc, eq } from 'drizzle-orm';
-import { createHash } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { paymentConfig } from '../../config/payment.js';
 import { requireDb } from '../../db/client.js';
 import {
@@ -120,6 +120,27 @@ function computeMidtransSignature(orderId, statusCode, grossAmount, serverKey) {
     .update(`${orderId}${statusCode}${grossAmount}${serverKey}`)
     .digest('hex');
   return hash;
+}
+
+/**
+ * Perbandingan string constant-time.
+ *
+ * `!==` pada string berhenti di karakter pertama yang berbeda, sehingga waktu
+ * eksekusi membocorkan berapa banyak karakter awal yang sudah benar. Untuk
+ * signature ini membuka celah timing attack.
+ *
+ * `timingSafeEqual` mewajibkan panjang buffer sama, jadi panjang diperiksa
+ * lebih dulu (panjang signature bukan rahasia — selalu 128 hex untuk SHA-512).
+ */
+function safeCompare(left, right) {
+  const leftBuffer = Buffer.from(String(left ?? ''));
+  const rightBuffer = Buffer.from(String(right ?? ''));
+
+  if (leftBuffer.length !== rightBuffer.length) {
+    return false;
+  }
+
+  return timingSafeEqual(leftBuffer, rightBuffer);
 }
 
 async function persistManualProof(paymentId, dataUrl, fileName) {
@@ -329,7 +350,7 @@ export function createPaymentsService(options = {}) {
         paymentConfig.midtransServerKey,
       );
 
-      if (computedSignature !== signatureKey) {
+      if (!safeCompare(computedSignature, signatureKey)) {
         throw new Error('Invalid signature key');
       }
     }
