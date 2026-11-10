@@ -17,10 +17,20 @@ function resolveSslConfig() {
   return false;
 }
 
+/**
+ * Batas per proses, bukan hasil load test VPS: 10 koneksi, idle 30 detik,
+ * akuisisi koneksi maksimal 5 detik. Ini bukan timeout eksekusi query.
+ * Sesuaikan total (jumlah proses × max) dengan max_connections PostgreSQL.
+ * allowExitOnIdle membantu skrip one-shot berhenti tanpa menunggu idle timer.
+ */
 export const pool = isDatabaseConfigured
   ? new Pool({
     connectionString: env.databaseUrl,
     ssl: resolveSslConfig(),
+    max: 10,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 5_000,
+    allowExitOnIdle: true,
   })
   : null;
 

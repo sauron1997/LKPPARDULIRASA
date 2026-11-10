@@ -12,7 +12,7 @@ export default function PublicLayout() {
         <Outlet />
       </main>
       <Footer />
-      <WhatsAppFloat phoneNumber="6281234567890" />
+      <WhatsAppFloat />
     </div>
   );
 }

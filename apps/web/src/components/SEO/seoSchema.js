@@ -11,7 +11,9 @@ export const SITE_NAME = 'LKP Parduli Rasa Komputer';
 
 export const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://pardulirasa.id';
 
-export const DEFAULT_IMAGE = `${SITE_URL}/og-image.jpg`;
+// M4 remains pending until the original supplied logo is available as a file.
+// The supplied logo is committed as a public 1600×1034 PNG and used for cards.
+export const DEFAULT_IMAGE = `${SITE_URL}/logo-parduli-rasa.png`;
 
 export const DEFAULT_DESC = 'Lembaga Kursus & Pelatihan Komputer — Program kursus Microsoft Office, Desain Grafis, dan AutoCAD dengan biaya terjangkau.';
 

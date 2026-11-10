@@ -672,6 +672,34 @@
   gap: var(--space-lg);
 }
 
+.contact-whatsapp-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-top: var(--space-xl);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--border-color);
+}
+
+.contact-whatsapp-list strong {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.contact-whatsapp-list a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #169c4a;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.contact-whatsapp-list a:hover,
+.contact-whatsapp-list a:focus-visible {
+  text-decoration: underline;
+}
+
 .contact-info-item {
   display: flex;
   gap: var(--space-md);

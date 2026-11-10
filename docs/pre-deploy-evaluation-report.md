@@ -559,7 +559,7 @@ frontend (`npm run build`) dan migrasi (`npm run db:migrate`) membutuhkannya.
 | M2 | Pool PostgreSQL tanpa tuning | `apps/api/src/db/client.js` | Default pool bisa habis saat traffic naik |
 | M3 | `UPLOADS_DIR` relatif | `config/env.js:94` | File upload hilang saat working directory berubah |
 | M4 | `og-image.jpg` tidak ada | `apps/web/public/` hanya `favicon.svg`, `icons.svg` | Preview sosial media kosong |
-| M5 | Nomor WhatsApp placeholder | `PublicLayout.jsx:15` — `phoneNumber="6281234567890"` | Pelanggan menghubungi nomor salah |
+| M5 | Nomor WhatsApp placeholder | `apps/web/src/config/whatsappContacts.js` — dua kontak resmi | sudah diperbaiki; tautan mengarah ke nomor Yunitha/Ferry |
 | M6 | Tidak ada route catch-all | `App.jsx` — hanya `path="/"`, tanpa `path="*"` | URL salah -> halaman kosong, bukan 404 ramah |
 | M7 | File sampah di root repo | nama file literal: `escapeCsvValue(row[key])).join('` | Membingungkan, bisa ikut ter-commit |
 | M8 | Middleware mati | `middleware/requireRole.js` tidak dipakai | Kode mati, beban pemeliharaan |

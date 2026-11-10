@@ -31,6 +31,21 @@ Catatan:
 - `DATABASE_SSL_MODE=disable` cocok untuk PostgreSQL lokal di VPS yang sama.
 - `BETTER_AUTH_URL` harus memakai origin HTTPS final, misalnya `https://domain-anda/api/auth`.
 
+### Uploads persisten
+
+Buat direktori upload sebelum PM2 dijalankan dan berikan kepemilikan ke user
+yang menjalankan proses backend. `UPLOADS_DIR` wajib berupa path absolut:
+
+```bash
+sudo mkdir -p /var/lib/lkp-parduli-rasa/uploads
+sudo chown -R $USER:$USER /var/lib/lkp-parduli-rasa/uploads
+sudo chmod 750 /var/lib/lkp-parduli-rasa/uploads
+```
+
+Jika PM2 dijalankan oleh user khusus (misalnya `lkp`), ganti `$USER` dengan
+user tersebut. Jangan menyimpan upload di dalam folder release karena release
+baru dapat mengganti atau menghapus file saat deploy berikutnya.
+
 ## Urutan Deploy
 
 1. Upload source repo ke folder release.

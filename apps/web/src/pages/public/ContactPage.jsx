@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Send, MapPin, Phone, Mail, CheckCircle } from 'lucide-react';
+import { Send, MapPin, Phone, Mail, CheckCircle, MessageCircle } from 'lucide-react';
 import SEO from '../../components/SEO/SEO';
 import { FormField } from '../../components/ui/form-field';
 import { useSubmitPublicContactMessageMutation } from '../../hooks/public/usePublicMutations';
 import { usePublicProfileQuery } from '../../hooks/public/usePublicQueries';
+import { createWhatsAppUrl, WHATSAPP_CONTACTS } from '../../config/whatsappContacts';
 import './Pages.css';
 
 export default function ContactPage() {
@@ -145,6 +146,19 @@ export default function ContactPage() {
                     <p>{profile.email}</p>
                   </div>
                 </div>
+              </div>
+              <div className="contact-whatsapp-list">
+                <strong>WhatsApp</strong>
+                {WHATSAPP_CONTACTS.map((contact) => (
+                  <a
+                    key={contact.phoneNumber}
+                    href={createWhatsAppUrl(contact.phoneNumber, 'Halo LKP Parduli Rasa, saya ingin bertanya tentang program kursus komputer.')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <MessageCircle size={16} /> {contact.name}
+                  </a>
+                ))}
               </div>
             </div>
             <div className="contact-map">

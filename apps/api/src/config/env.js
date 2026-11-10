@@ -9,6 +9,8 @@
  * `NODE_ENV=test` di-set oleh `apps/api/tests/setup.mjs` sebelum modul ini
  * di-import (lihat script `test` di package.json).
  */
+import { isAbsolute } from 'node:path';
+
 if (process.env.NODE_ENV !== 'test') {
   await import('dotenv/config');
 }
@@ -146,6 +148,8 @@ export function validateEnvironment(options = {}) {
 
     if (!env.uploadsDir) {
       errors.push('UPLOADS_DIR must be configured to a writable directory in production.');
+    } else if (!isAbsolute(env.uploadsDir)) {
+      errors.push('UPLOADS_DIR must be an absolute path in production.');
     }
 
     if (!env.midtransServerKey) {

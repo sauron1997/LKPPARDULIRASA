@@ -4,7 +4,7 @@
 > Tujuannya: konteks kritis selamat dari context compaction.
 > Aman untuk di-commit (tidak memuat secret).
 
-Terakhir diperbarui: sesi hardening, **Fase 0, 1, 2 & 3 SELESAI**.
+Terakhir diperbarui: sesi hardening, **Fase 0, 1, 2, 3 & 4 SELESAI**.
 
 ---
 
@@ -80,13 +80,14 @@ gate ini independen, jadi perbaikan lint tidak akan merusak guardrail.
 | H4 | Tidak ada graceful shutdown (SIGTERM/`server.close`/`pool.end`) |
 | H5 | `/ready` tidak ping DB |
 | H6 | `npm ci --omit=dev` akan merusak deploy (vite/drizzle-kit = devDeps) |
+## Medium (M1–M12) — SELESAI
 
-## Medium (M1–M12)
-M1 nginx gzip/cache/timeout · M2 pool PG tanpa tuning · M3 `UPLOADS_DIR` relatif
-· M4 `og-image.jpg` tidak ada · M5 WhatsApp placeholder `6281234567890` · M6 tidak
-ada route `path="*"` · M7 file sampah root `escapeCsvValue(row[key])).join('` ·
-M8 dead middleware `requireRole.js` · M9 Radix duplikat root vs web · M10 route
-duplikat legacy `student.routes.js:32-54` · M11 `console.warn` auth fallback ·
+M1 nginx gzip/cache/timeout (Fase 2) · M2 pool PG dituning · M3 `UPLOADS_DIR`
+wajib absolut · M4 OG image = logo resmi 1600×1034 · M5 dua kontak WhatsApp
+resmi · M6 route `path="*"` + halaman 404 · M7 file sampah root dihapus ·
+M8 `requireRole.js` dihapus · M9 Radix disatukan ke workspace web · M10 alias
+`/schedule` dihapus · M11 log auth `[auth]` + senyap di produksi · M12
+referensi legacy dipertahankan (non-runtime) menunggu keputusan hapus.
 M12 `docs/admin.service.legacy-reference.js` 68KB.
 
 ---
@@ -111,8 +112,8 @@ M12 `docs/admin.service.legacy-reference.js` 68KB.
 - [x] Fase 1 — Laporan `docs/pre-deploy-evaluation-report.md` (908 baris, 12 seksi)
 - [x] Fase 2 — Patch blocker B1–B7 SELESAI (semua gate hijau)
 - [x] Fase 3 — Risiko tinggi H1–H6 SELESAI (semua gate hijau)
-- [ ] Fase 3 — Risiko tinggi
-- [ ] Fase 4 — Medium/low
+- [x] Fase 3 — Risiko tinggi H1–H6 SELESAI
+- [x] Fase 4 — Medium/low M1–M12 SELESAI
 - [ ] Fase 5 — Verifikasi berurutan
 - [ ] Fase 6 — Runbook Hostinger
 
@@ -249,6 +250,34 @@ dan bisa di-upgrade ke cookie `HttpOnly` kapan saja tanpa rework.
 
 `app.js` sudah men-set `trust proxy = 1` saat produksi, sehingga `req.ip`
 berisi IP klien nyata. Tanpa itu semua pengunjung akan berbagi satu kuota.
+
+---
+
+## Fase 4 — Medium & Low (M1–M12) SELESAI
+
+| ID | Perbaikan | Bukti |
+|---|---|---|
+| **M1** | Nginx gzip, cache `/assets/`, timeout proxy | sudah selesai di Fase 2; template + README memuat seluruh directive |
+| **M2** | Pool PostgreSQL dituning: `max=10`, idle 30s, connection acquisition timeout 5s, `allowExitOnIdle` | `apps/api/src/db/client.js` |
+| **M3** | `UPLOADS_DIR` wajib absolut saat validasi produksi; README menyediakan `mkdir/chown/chmod` | `config/env.js`, `deploy/README.md` |
+| **M4** | Logo resmi disalin ke `apps/web/public/logo-parduli-rasa.png` (1600×1034, 334327 bytes) dan dipakai sebagai default OG/Twitter image | `seoSchema.js`, `SEO.jsx` |
+| **M5** | Dua WhatsApp resmi: Yunitha Chaironi `6287866776564`; Ferry Zaini Firdhaus `6287780676325`. Floating widget menampilkan keduanya; halaman Kontak juga menampilkan keduanya. | `config/whatsappContacts.js`, `ContactPage.jsx`, `WhatsAppFloat.jsx` |
+| **M6** | Route catch-all + halaman 404 ringan dan accessible | `App.jsx`, `NotFoundPage.jsx` |
+| **M7** | File sampah root dihapus (tidak ada lagi di working tree) | verifikasi `Test-Path` false |
+| **M8** | `middleware/requireRole.js` dihapus karena tidak ada runtime import; `requireAuth.js` dipertahankan karena dipakai oleh Better Auth session path | `git diff`, search runtime 0 referensi |
+| **M9** | Dependensi Radix hanya di workspace web; versi disamakan ke versi terpasang lockfile; root duplicate dihapus | `package.json`, `apps/web/package.json`, `package-lock.json`; `npm ls` deduped |
+| **M10** | Alias singular `/schedule` dan `/schedule/:id/check-in` dihapus; frontend memakai plural canonical `/schedules` | `student.routes.js`, `studentClient.js` |
+| **M11** | Fallback auth memakai prefix structured `[auth]` dan tidak menulis warning di produksi | `auth.routes.js` |
+| **M12** | Dokumen legacy `docs/admin.service.legacy-reference.js` dipertahankan sementara sebagai referensi non-runtime; tidak masuk bundle deploy | `ARCHITECTURE.md`, `docs/admin.service.legacy-reference.js` |
+
+Test baru: `apps/web/src/config/whatsappContacts.test.mjs`.
+
+### Keputusan logo M4
+
+Lampiran pengguna tersedia di mesin sebagai `C:\Users\feriz\Downloads\logo_prk.jpg.png`.
+Aset yang digunakan adalah salinan **1600×1034 PNG** ke public web, bukan SVG
+rekaan. Karena rasio aset bukan 1200×630, metadata OG/Twitter mengikuti ukuran
+asli agar crawler tidak menerima aspect-ratio yang salah.
 
 `Out-File -Encoding utf8` di PS 5.1 menyisipkan BOM ke pesan commit. Gunakan:
 ```powershell

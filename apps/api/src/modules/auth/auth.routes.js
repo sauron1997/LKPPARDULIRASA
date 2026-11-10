@@ -11,6 +11,7 @@ import { asyncHandler, HttpError, ok } from '../../utils/http.js';
 import { auth } from '../../auth/index.js';
 import { loadAppSession, requireAppSession } from '../../auth/session.js';
 import { authLimiter } from '../../middleware/rateLimit.js';
+import { env } from '../../config/env.js';
 
 const authService = createAuthService();
 
@@ -78,7 +79,9 @@ async function handleLogin(req, res) {
       // Re-throw HttpError
       if (error instanceof HttpError) throw error;
       // For other DB errors, fall through to in-memory mode
-      console.warn('Database auth failed, falling back to in-memory:', error?.message);
+      if (!env.isProduction) {
+        console.warn('[auth] Database auth failed; falling back to in-memory:', error?.message);
+      }
     }
   }
 
@@ -109,12 +112,16 @@ async function handleLogin(req, res) {
         }).catch((err) => {
           // Ignore 400, 409, 422 errors (user exists or validation issues)
           if (![400, 409, 422].includes(err?.statusCode)) {
-            console.warn('Auth provisioning warning:', err?.message);
+            if (!env.isProduction) {
+              console.warn('[auth] Provisioning warning:', err?.message);
+            }
           }
         });
       } catch (provisionError) {
         // Non-critical - user is already authenticated via in-memory
-        console.warn('Auth provisioning skipped:', provisionError?.message);
+        if (!env.isProduction) {
+          console.warn('[auth] Provisioning skipped:', provisionError?.message);
+        }
       }
     }
 

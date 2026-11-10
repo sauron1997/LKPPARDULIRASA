@@ -8,7 +8,7 @@ export { ORGANIZATION_JSON_LD } from './seoSchema';
  * 
  * @param {string} [title] - Page title (appended to site name)
  * @param {string} [description] - Meta description
- * @param {string} [image] - Social sharing image URL (defaults to /og-image.jpg)
+ * @param {string} [image] - Social sharing image URL (defaults to the LKP logo)
  * @param {string} [canonical] - Canonical URL (defaults to SITE_URL)
  * @param {string} [type] - OG type, defaults to 'website' (use 'article' for blog posts)
  * @param {string} [jsonLd] - JSON-LD structured data object (optional)
@@ -40,8 +40,8 @@ export default function SEO({
       <meta property="og:site_name" content={SITE_NAME} />
       <meta property="og:url" content={canonicalUrl} />
       <meta property="og:image" content={ogImage} />
-      <meta property="og:image:width" content="1200" />
-      <meta property="og:image:height" content="630" />
+       <meta property="og:image:width" content="1600" />
+       <meta property="og:image:height" content="1034" />
       <meta property="og:locale" content="id_ID" />
 
       {/* Twitter Card */}

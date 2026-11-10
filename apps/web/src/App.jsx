@@ -21,6 +21,7 @@ const ContactPage = lazy(() => import('./pages/public/ContactPage'));
 const RegisterPage = lazy(() => import('./pages/public/RegisterPage'));
 const LoginPage = lazy(() => import('./pages/public/LoginPage'));
 const PaymentPage = lazy(() => import('./pages/public/PaymentPage'));
+const NotFoundPage = lazy(() => import('./pages/public/NotFoundPage'));
 
 // Lazy load dashboard pages
 const PembayaranPage = lazy(() => import('./pages/dashboard/PembayaranPage'));
@@ -124,6 +125,9 @@ function App() {
                 <Route path="/admin/payment-settings" element={<AdminPaymentSettings />} />
               </Route>
             </Route>
+
+            {/* Catch-all: URL tidak dikenal → halaman 404 (sebelumnya halaman kosong) */}
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
       </BrowserRouter>

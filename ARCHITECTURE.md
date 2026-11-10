@@ -190,7 +190,7 @@ These do NOT violate the architecture — they're within the "module services" l
 ## Phase 8.5 — Hardening & Cleanup (COMPLETED)
 
 Actions taken:
-- `admin.service.js` archived to `docs/admin.service.legacy-reference.js` (zero runtime dependents confirmed)
+- `admin.service.js` remains only as `docs/admin.service.legacy-reference.js` for migration reference (zero runtime dependents); active admin orchestration lives in `modules/admin/admin.service.v2.js`
 - `runtime/legacy-bridge.js` deleted (was already a tombstone)
 - Stray root files removed: `student.repository.js`, `_write_service.py`, `-p/`
 - Scratch test file removed: `auth.service.js_test`

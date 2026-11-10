@@ -23,9 +23,10 @@ import {
   Users,
 } from 'lucide-react';
 import { usePublicLandingQuery } from '../../hooks/public/usePublicQueries';
+import { createWhatsAppUrl, PRIMARY_WHATSAPP_CONTACT } from '../../config/whatsappContacts';
 import './LandingPage.css';
 
-const whatsappMessage = encodeURIComponent('Halo Admin LKP Parduli Rasa, saya ingin konsultasi gratis tentang program kursus komputer.');
+const whatsappMessage = 'Halo Admin LKP Parduli Rasa, saya ingin konsultasi gratis tentang program kursus komputer.';
 
 const courseIconMap = {
   FileText: BookOpen,
@@ -145,8 +146,8 @@ export default function LandingPage() {
   const profile = data?.profile || {};
   const courses = data?.courses || [];
   const latestBlogPosts = data?.latestBlogPosts || [];
-  const whatsappPhone = String(profile.phone || '6281234567890').replace(/[^\d]/g, '');
-  const whatsappUrl = `https://wa.me/${whatsappPhone}?text=${whatsappMessage}`;
+  const whatsappPhone = PRIMARY_WHATSAPP_CONTACT.phoneNumber;
+  const whatsappUrl = createWhatsAppUrl(whatsappPhone, whatsappMessage);
   const featuredCourses = data?.featuredCourses || courses.slice(0, 3);
   const alumniStat = { value: profile.alumniCount || 0, suffix: '+' };
   const programStat = { value: courses.length, suffix: '' };

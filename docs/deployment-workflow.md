@@ -98,8 +98,8 @@ Fase 1 dan Fase 2 bisa paralel karena Fase 1 hanya membaca. Fase 2D/2E menyentuh
 
 ## 1.5 Empat keputusan yang menunggu user (masuk §11)
 1. **`/api/v1/public/students`** — dibuka tanpa login (NIS+nama+program). Tetap, dibatasi field, atau butuh login? (implikasi UU PDP)
-2. **`docs/admin.service.legacy-reference.js`** (68KB) — hapus dari repo atau pertahankan?
-3. **Nomor WhatsApp** — `6281234567890` di `PublicLayout.jsx:15` adalah placeholder; ganti atau ambil dari `profile.phone`?
+2. **`docs/admin.service.legacy-reference.js`** (68KB) — diputuskan **pertahankan sementara** sebagai referensi migrasi; file tidak di-load runtime dan tetap berada di `docs/`, bukan bundle deploy.
+3. **Nomor WhatsApp** — diputuskan **tetapkan dua kontak** di `apps/web/src/config/whatsappContacts.js`: Yunitha Chaironi (`6287866776564`) dan Ferry Zaini Firdhaus (`6287780676325`).
 4. **Target Node di VPS** — repo tanpa `engines`; Node 20 vs 22 vs 24 (lokal pakai 24.13.1). Ini memengaruhi `--import`/`--env-file` yang saya pakai di Fase 2G.
 
 **Definisi selesai Fase 1:** dokumen ada, semua klaim punya file:line, `docs/README`-style index tidak diperlukan, laporan bisa dibaca tanpa membuka kode.
@@ -391,17 +391,17 @@ Alasan: H4/H5/H3 kecil & independen; H2 menyentuh auth (paling berisiko, butuh s
 | ID | Item | File | Aksi |
 |---|---|---|---|
 | M1 | nginx gzip/cache/timeout | template nginx | `gzip on; gzip_types text/css application/javascript application/json image/svg+xml;` + `location /assets/ { expires 1y; add_header Cache-Control "public, immutable"; }` + `proxy_read_timeout 120s` |
-| M2 | Pool PG | `db/client.js:20-25` | `max: 10, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 10_000, allowExitOnIdle: true` |
+| M2 | Pool PG | `db/client.js:20-25` | `max: 10, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 5_000, allowExitOnIdle: true` |
 | M3 | `UPLOADS_DIR` absolut | `deploy/env/.env.production.example` | sudah absolut; tambah instruksi `chown` + `mkdir -p` di README |
-| M4 | `og-image.jpg` | `apps/web/public/` | buat 1200×630 atau ubah `SEO.jsx:5` ke `/favicon.svg` sementara |
-| M5 | WhatsApp placeholder | `PublicLayout.jsx:15` | ambil dari `publicService.getProfile()` via query yang sudah ada, fallback tetap |
+| M4 | `og-image.jpg` | `apps/web/public/` | gunakan logo resmi `logo-parduli-rasa.png` (1600×1034) sebagai Open Graph/Twitter image |
+| M5 | WhatsApp placeholder | `apps/web/src/config/whatsappContacts.js` | dua kontak resmi dengan tautan `wa.me`, ditampilkan pada floating widget dan halaman Kontak |
 | M6 | Catch-all 404 route | `App.jsx` | `<Route path="*" element={<Navigate to="/" replace />} />` + halaman NotFound ringan |
 | M7 | File sampah root | `escapeCsvValue(row[key])).join('` | hapus (`Remove-Item -LiteralPath`) |
 | M8 | Dead middleware | `middleware/requireAuth.js`, `requireRole.js` | Hapus `requireRole.js` + `requireAuth/requireRole` yang tak dipakai; pertahankan `loadRequestAuth` (dipakai `session.js:6`) |
 | M9 | Radix duplikat | `package.json` root vs `apps/web/package.json` | Samakan versi (hapus dari root, biarkan workspace) — **uji build** setelahnya |
 | M10 | Route duplikat legacy | `student.routes.js:32-54` | Tandai deprecated; hapus setelah FE dipastikan pakai satu varian |
 | M11 | `console.warn` auth fallback | `auth.routes.js:80` | Ganti ke structured `[auth]` prefix + `env.isProduction ? nothing : warn` |
-| M12 | Legacy doc | `docs/admin.service.legacy-reference.js` | Menunggu keputusan user (§1.5 no.2); jika dihapus, tambahkan catatan di `ARCHITECTURE.md:193` |
+| M12 | Legacy doc | `docs/admin.service.legacy-reference.js` | dipertahankan sementara sebagai referensi non-runtime; keputusan penghapusan ditunda agar tidak menghapus artefak migrasi sebelum backup dokumentasi |
 
 **Kriteria lulus:** `lint` 0, `test` 0 fail, `build` hijau, bundle `vendor-react` tetap ±537KB (jangan naik), `verify:*` hijau.
 
