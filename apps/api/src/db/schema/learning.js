@@ -113,7 +113,11 @@ export const submissionAnswers = pgTable('submission_answers', {
   id: text('id').primaryKey(),
   submissionId: text('submission_id').notNull(),
   questionId: text('question_id').notNull(),
-  value: jsonb('value').notNull().default(''),
+  // Default harus berupa nilai JSON yang valid. String kosong ('') di-render
+  // Drizzle menjadi DEFAULT '' tanpa cast, yang ditolak PostgreSQL dengan
+  // "invalid input syntax for type json" sehingga seluruh `db:migrate` gagal.
+  // Objek kosong dipilih karena `value` menampung jawaban berbentuk apa pun.
+  value: jsonb('value').notNull().default({}),
 });
 
 export const submissionAttachments = pgTable('submission_attachments', {

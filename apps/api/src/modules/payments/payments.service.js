@@ -378,14 +378,15 @@ export function createPaymentsService(options = {}) {
       newStatus = 'failed';
     }
 
-    const now = new Date().toISOString();
+    const nowDate = new Date();
+    const now = nowDate.toISOString();
     const updates = {
       status: newStatus,
       transactionId: transactionId || existingPayment.transactionId,
       paymentMethod: paymentType || existingPayment.paymentMethod,
       paidAt: newStatus === 'paid' ? now : existingPayment.paidAt,
       rawResponse: JSON.stringify(notificationPayload),
-      updatedAt: now,
+      updatedAt: nowDate,
     };
 
     await database.transaction(async (tx) => {
@@ -515,7 +516,11 @@ export function createPaymentsService(options = {}) {
     );
 
     const proof = await persistManualProof(payment.id, payload.proofDataUrl, payload.proofFileName);
-    const now = new Date().toISOString();
+    // `now` dipakai untuk dua tujuan berbeda: kolom timestamp (`updatedAt`,
+    // butuh objek Date agar Drizzle bisa memanggil toISOString()) dan kolom
+    // text (`manualSubmittedAt`, butuh string ISO).
+    const nowDate = new Date();
+    const now = nowDate.toISOString();
     const updates = {
       status: 'pending',
       paymentChannel: 'manual_transfer',
@@ -528,7 +533,7 @@ export function createPaymentsService(options = {}) {
       manualReviewedAt: null,
       redirectUrl: null,
       transactionId: null,
-      updatedAt: now,
+      updatedAt: nowDate,
     };
 
     await database.transaction(async (tx) => {
@@ -613,7 +618,8 @@ export function createPaymentsService(options = {}) {
       'MANUAL_PAYMENT_REVIEW_LOCKED',
     );
 
-    const now = new Date().toISOString();
+    const nowDate = new Date();
+    const now = nowDate.toISOString();
     await database.transaction(async (tx) => {
       const updatedPayments = await tx
         .update(paymentsTable)
@@ -626,7 +632,7 @@ export function createPaymentsService(options = {}) {
           transactionId: null,
           manualReviewNote: payload.reviewNote || null,
           manualReviewedAt: now,
-          updatedAt: now,
+          updatedAt: nowDate,
         })
         .where(and(
           eq(paymentsTable.id, payment.id),
@@ -669,7 +675,8 @@ export function createPaymentsService(options = {}) {
       'MANUAL_PAYMENT_REVIEW_LOCKED',
     );
 
-    const now = new Date().toISOString();
+    const nowDate = new Date();
+    const now = nowDate.toISOString();
     await database.transaction(async (tx) => {
       const updatedPayments = await tx
         .update(paymentsTable)
@@ -681,7 +688,7 @@ export function createPaymentsService(options = {}) {
           transactionId: null,
           manualReviewNote: payload.reviewNote || 'Bukti pembayaran ditolak admin.',
           manualReviewedAt: now,
-          updatedAt: now,
+          updatedAt: nowDate,
         })
         .where(and(
           eq(paymentsTable.id, payment.id),

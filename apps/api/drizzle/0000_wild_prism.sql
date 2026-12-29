@@ -290,7 +290,7 @@ CREATE TABLE "submission_answers" (
 	"id" text PRIMARY KEY NOT NULL,
 	"submission_id" text NOT NULL,
 	"question_id" text NOT NULL,
-	"value" jsonb DEFAULT '' NOT NULL
+	"value" jsonb DEFAULT '{}'::jsonb NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "submission_attachments" (

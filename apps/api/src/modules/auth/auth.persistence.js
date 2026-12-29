@@ -254,11 +254,36 @@ async function upsertIdentifierRows(tx, authUserId, authUser, student) {
     { type: 'username', identifier: normalizeLoginIdentifier(authUser.username), id: `${authUserId}:username` },
   ].filter((item) => item.identifier);
 
-  if (identifiers.length === 0) {
+  /**
+   * Deduplikasi berdasarkan nilai identifier.
+   *
+   * Untuk siswa, `username` diset sama dengan `nis` (lihat
+   * registrations.routes.js -> buildRegistrationAuthPayload), sehingga dua
+   * baris akan memiliki `identifier` identik. `login_identifiers` punya unique
+   * index pada kolom `identifier`, jadi insert kedua gagal dengan
+   * "duplicate key value violates unique constraint
+   * login_identifier_unique_idx" dan SELURUH registrasi berhenti HTTP 500.
+   *
+   * Secara domain, satu string identifier memang harus memetakan ke tepat satu
+   * user, jadi baris pertama (prioritas email > nis > username) dipertahankan.
+   */
+  const uniqueIdentifiers = [];
+  const seen = new Set();
+
+  identifiers.forEach((item) => {
+    if (seen.has(item.identifier)) {
+      return;
+    }
+
+    seen.add(item.identifier);
+    uniqueIdentifiers.push(item);
+  });
+
+  if (uniqueIdentifiers.length === 0) {
     return;
   }
 
-  await tx.insert(loginIdentifiers).values(identifiers.map((item) => ({
+  await tx.insert(loginIdentifiers).values(uniqueIdentifiers.map((item) => ({
     id: item.id,
     authUserId,
     identifier: item.identifier,

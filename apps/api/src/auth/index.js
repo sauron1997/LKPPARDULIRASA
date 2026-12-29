@@ -3,9 +3,32 @@ import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { username } from 'better-auth/plugins';
 import { env } from '../config/env.js';
 import { db, isDatabaseConfigured } from '../db/client.js';
+import {
+  authAccounts,
+  authSessions,
+  authUsers,
+  authVerifications,
+} from '../db/schema/auth.js';
+
+/**
+ * Pemetaan model Better Auth -> tabel Drizzle.
+ *
+ * `db._.fullSchema` di-key oleh nama export JS (`authUsers`, `authSessions`,
+ * ...), sedangkan Better Auth mencari nama model (`user`, `session`, ...).
+ * Tanpa pemetaan eksplisit ini adapter gagal dengan
+ * `The model "user" was not found in the schema object`, yang membuat
+ * registrasi berhenti dengan HTTP 500 dan login selalu diam-diam jatuh ke
+ * mode in-memory.
+ */
+const authSchema = {
+  user: authUsers,
+  session: authSessions,
+  account: authAccounts,
+  verification: authVerifications,
+};
 
 const database = isDatabaseConfigured
-  ? drizzleAdapter(db, { provider: 'pg' })
+  ? drizzleAdapter(db, { provider: 'pg', schema: authSchema })
   : null;
 
 const authOptions = {

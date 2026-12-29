@@ -875,6 +875,27 @@ Satu akar penyebab (isolasi env), bukan delapan bug terpisah.
 
 ## 12. Kesimpulan
 
+### 12.1 Addendum Fase 5 — Empat bug produksi tambahan
+
+Verifikasi Fase 5 (uji jalur kritis terhadap PostgreSQL nyata) menemukan **empat
+bug yang tidak tertangkap gate otomatis** karena suite test berjalan di mode
+memori. Ketiganya membuat alur bisnis inti gagal **HTTP 500** di produksi:
+
+| # | Bug | Dampak |
+|---|---|---|
+| 1 | `jsonb DEFAULT ''` tanpa cast di `learning.js:116` | Seluruh `db:migrate` gagal → deploy mustahil dari VPS kosong |
+| 2 | `drizzleAdapter` tanpa pemetaan `schema` di `auth/index.js` | Registrasi 500; login jatuh ke in-memory |
+| 3 | NIS dan username duplikat di `login_identifiers` | Registrasi 500 (unique index violation) |
+| 4 | String ISO dikirim ke kolom `timestamp` di `payments.service.js` | Upload bukti / verifikasi / tolak pembayaran 500 |
+
+Semuanya sudah diperbaiki dan dikunci test regresi
+`apps/api/tests/integration/phase5-migration-integrity.test.mjs`.
+
+**Pelajaran utama:** "semua gate hijau" **tidak** berarti siap produksi bila
+gate tersebut tidak pernah menyentuh jalur database. Ini memperkuat rekomendasi
+agar `npm run db:migrate` diuji terhadap database kosong sebelum deploy — dan
+itulah yang kini diverifikasi.
+
 **Skor: 54/100 — RISKY.**
 
 Repo ini punya **fondasi arsitektur yang jauh di atas rata-rata** — 11.594

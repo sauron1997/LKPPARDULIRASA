@@ -1983,7 +1983,7 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": "''"
+          "default": "'{}'::jsonb"
         }
       },
       "indexes": {},

@@ -4,7 +4,7 @@
 > Tujuannya: konteks kritis selamat dari context compaction.
 > Aman untuk di-commit (tidak memuat secret).
 
-Terakhir diperbarui: sesi hardening, **Fase 0, 1, 2, 3 & 4 SELESAI**.
+Terakhir diperbarui: sesi hardening, **Fase 0–5 SELESAI**.
 
 ---
 
@@ -114,7 +114,7 @@ M12 `docs/admin.service.legacy-reference.js` 68KB.
 - [x] Fase 3 — Risiko tinggi H1–H6 SELESAI (semua gate hijau)
 - [x] Fase 3 — Risiko tinggi H1–H6 SELESAI
 - [x] Fase 4 — Medium/low M1–M12 SELESAI
-- [ ] Fase 5 — Verifikasi berurutan
+- [x] Fase 5 — Verifikasi berurutan SELESAI (4 bug produksi baru ditemukan & diperbaiki)
 - [ ] Fase 6 — Runbook Hostinger
 
 ---
@@ -271,6 +271,66 @@ berisi IP klien nyata. Tanpa itu semua pengunjung akan berbagi satu kuota.
 | **M12** | Dokumen legacy `docs/admin.service.legacy-reference.js` dipertahankan sementara sebagai referensi non-runtime; tidak masuk bundle deploy | `ARCHITECTURE.md`, `docs/admin.service.legacy-reference.js` |
 
 Test baru: `apps/web/src/config/whatsappContacts.test.mjs`.
+
+---
+
+## Fase 5 — Verifikasi Berurutan SELESAI (4 bug produksi ditemukan)
+
+Fase 5 mengungkap sesuatu yang penting: **seluruh gate otomatis hijau, tetapi
+jalur produksi masih rusak.** Empat bug ditemukan hanya karena langkah 5.7/5.8
+diuji terhadap PostgreSQL nyata, bukan mode memori.
+
+| # | Bug | Akar masalah | Dampak di produksi |
+|---|---|---|---|
+| **1** | `jsonb DEFAULT ''` tanpa cast | `learning.js:116` — `jsonb('value').default('')` | **Seluruh `db:migrate` gagal** (`invalid input syntax for type json`). Deploy dari VPS kosong tidak akan pernah berhasil. |
+| **2** | Adapter Better Auth tanpa `schema` | `auth/index.js:8` — `drizzleAdapter(db, { provider: 'pg' })` | Registrasi → **HTTP 500** (`The model "user" was not found`). Login diam-diam jatuh ke mode in-memory. |
+| **3** | Identifier login duplikat | `auth.persistence.js` — NIS dan username sama untuk siswa | **HTTP 500** (`duplicate key value violates unique constraint login_identifier_unique_idx`) pada setiap registrasi. |
+| **4** | String ISO ke kolom timestamp | `payments.service.js` — `updatedAt: now` (string) | **HTTP 500** (`value.toISOString is not a function`) saat upload bukti, verifikasi, dan tolak pembayaran manual. |
+
+### Mengapa gate otomatis tidak menangkapnya
+
+Test suite berjalan di **mode memori** (`DATABASE_URL` dikosongkan). Keempat bug
+di atas hanya muncul saat `DATABASE_URL` terisi:
+
+- Bug 1 hanya ada di file SQL migrasi.
+- Bug 2 hanya aktif saat `isDatabaseConfigured === true`.
+- Bug 3 hanya melanggar unique index PostgreSQL.
+- Bug 4 hanya terjadi pada kolom bertipe `timestamp` (bukan `text`).
+
+Ini kesenjangan cakupan yang nyata, bukan kelalaian test. Test regresi baru
+memeriksa sumber secara statis agar tidak butuh PostgreSQL di CI.
+
+### Cara verifikasi
+
+PostgreSQL 18 lokal (service Anda) dalam keadaan Stopped dan `Start-Service`
+butuh admin, jadi dipakai **cluster sementara** di folder temp via `initdb`
+pada port 55432 — tidak mengubah konfigurasi sistem Anda.
+
+### Gate Fase 5
+
+| # | Perintah | Hasil |
+|---|---|---|
+| 5.1 | `npm run lint` | 0 problems |
+| 5.2 | `npm test` | **127 tests, 127 pass, 0 fail** |
+| 5.3 | `npm run verify:modules` | 12/12 |
+| 5.4 | `npm run verify:architecture` | **11.877 checks** |
+| 5.5 | `npm run build` | hijau |
+| 5.6 | `npm run smoke:dev` | `dev smoke (full) passed` |
+| 5.7 | daftar (foto 2MB + ijazah 2MB) → payment → upload bukti | **7/7 PASS** dengan DB nyata |
+| 5.8 | `GET /payments/:id/status` → 302 | Location benar |
+| 5.9 | `npm run graphify:update` | 9.690 node / 12.032 edge |
+| 5.10 | commit | — |
+
+Verifikasi tambahan: `npm run db:migrate` dari database **kosong** → exit 0,
+`migrations applied successfully!`, 32 tabel terbentuk.
+
+Test regresi baru: `apps/api/tests/integration/phase5-migration-integrity.test.mjs`
+(6 test; terbukti mendeteksi bug dengan nomor baris saat sengaja dirusak).
+
+### Catatan untuk langkah deploy 6.7
+
+`npm run db:migrate` **wajib** dijalankan sebelum `npm run build`. Sebelum
+perbaikan bug 1, langkah ini selalu gagal sehingga runbook tidak dapat diikuti.
 
 ### Keputusan logo M4
 
