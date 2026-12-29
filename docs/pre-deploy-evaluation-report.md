@@ -896,6 +896,45 @@ gate tersebut tidak pernah menyentuh jalur database. Ini memperkuat rekomendasi
 agar `npm run db:migrate` diuji terhadap database kosong sebelum deploy — dan
 itulah yang kini diverifikasi.
 
+### 12.2 Addendum Fase 6 — Tiga bug produksi tambahan (satu KRITIS)
+
+Penyusunan runbook deploy Hostinger (Fase 6) memerlukan pengujian jalur login
+terhadap PostgreSQL nyata. Pengujian itu menemukan **tiga bug baru**, termasuk
+kerentanan keamanan paling serius di seluruh sesi.
+
+| # | Bug | Dampak |
+|---|---|---|
+| 1 | `auth.routes.js` tidak memeriksa `response.ok` dari `signInEmail` (`asResponse: true`) | **AUTHENTICATION BYPASS.** Login dengan **password apa pun** berhasil. Better Auth mengembalikan `Response` 401 saat password salah — ia tidak melempar error — sehingga blok `catch` tidak pernah terpicu. Terbukti: login `admin@…` dengan password salah mengembalikan HTTP 200 dan sesi admin `permissions: ['*']`. |
+| 2 | `pg` pool tanpa listener `'error'` di `db/client.js` | Restart PostgreSQL atau koneksi idle yang diputus membuat Node melempar *unhandled `'error'` event* → **seluruh proses backend mati**, bukan sekadar satu request gagal. |
+| 3 | Fallback in-memory masih aktif di produksi (`auth.routes.js`) | Password contoh `siswa123` (semua siswa, di `mockData.js`) dapat dipakai login di produksi lewat identifier yang dapat ditebak (email/NIS). |
+
+Temuan tambahan:
+
+- **Kredensial admin asli ter-commit** di `packages/domain/src/mockData.js:277,861`
+  (file tracked git) → diganti `CHANGE_ME_ADMIN_PASSWORD`.
+- **Tidak ada cara membuat admin persisten** di database: login admin hanya
+  hidup di memori dari `mockData.js` dan hilang setiap restart → ditutup dengan
+  `scripts/bootstrap-admin.mjs` (`npm run auth:bootstrap`).
+
+**Mengapa gate otomatis tidak menangkapnya:** bug 1 hanya muncul pada jalur
+`useDatabasePersistence` (butuh DB nyata + kredensial nyata); bug 2 hanya saat
+koneksi DB benar-benar diputus; bug 3 baru berbahaya saat `NODE_ENV=production`
+dengan DB aktif. Suite test berjalan di mode memori.
+
+Semuanya diperbaiki dan dikunci test regresi
+`apps/api/tests/integration/phase6-bootstrap-admin.test.mjs` (11 test; terbukti
+menghasilkan 2 fail saat pemeriksaan `response.ok` sengaja dihapus).
+
+Verifikasi terhadap PostgreSQL 18 nyata: login password benar → 200; login
+password salah / placeholder / akun mock → **401** (sebelumnya 200). Crash test:
+PostgreSQL dimatikan saat koneksi idle → API tetap hidup dan pulih otomatis.
+
+**Pelajaran kedua:** bug autentikasi paling berbahaya di sini **tidak** muncul
+sebagai error. Ia muncul sebagai **sukses palsu** — HTTP 200, `success: true`,
+sesi admin yang valid. Gate yang hanya memeriksa "apakah endpoint merespons"
+akan melaporkannya hijau. Yang menangkapnya adalah pengujian **hasil negatif**:
+memastikan kredensial salah **ditolak**.
+
 **Skor: 54/100 — RISKY.**
 
 Repo ini punya **fondasi arsitektur yang jauh di atas rata-rata** — 11.594

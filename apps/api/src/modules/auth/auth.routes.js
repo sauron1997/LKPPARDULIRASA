@@ -60,6 +60,26 @@ async function handleLogin(req, res) {
             headers: fromNodeHeaders(req.headers),
             asResponse: true,
           });
+
+          /**
+           * WAJIB: periksa status respons.
+           *
+           * Dengan `asResponse: true`, Better Auth TIDAK melempar error saat
+           * password salah — ia mengembalikan objek `Response` berstatus 401.
+           * Blok `catch` di bawah karena itu tidak pernah terpicu, sehingga
+           * tanpa pemeriksaan ini siapa pun yang mengirim identifier valid
+           * dengan password apa pun akan dianggap berhasil login dan menerima
+           * sesi — termasuk sesi admin (`permissions: ['*']`).
+           *
+           * Terbukti dengan pengujian langsung: `signInEmail` mengembalikan
+           * `status=401 ok=false` untuk password salah.
+           */
+          if (!response.ok) {
+            throw new HttpError(401, 'Email/NIS/username atau password salah.', {
+              code: 'INVALID_CREDENTIALS',
+            });
+          }
+
           applyResponseHeaders(res, response.headers);
           const healedIdentity = await ensurePersistedIdentityLink({
             authUserId: persistedIdentity.authUser?.id || null,
@@ -69,6 +89,7 @@ async function handleLogin(req, res) {
           return;
         } catch (error) {
           // Better-Auth signInEmail failed - password mismatch
+          if (error instanceof HttpError) throw error;
           throw new HttpError(401, 'Email/NIS/username atau password salah.', {
             code: 'INVALID_CREDENTIALS',
             details: error?.message || null,
@@ -83,6 +104,29 @@ async function handleLogin(req, res) {
         console.warn('[auth] Database auth failed; falling back to in-memory:', error?.message);
       }
     }
+  }
+
+  /**
+   * Guard produksi — fallback in-memory DILARANG.
+   *
+   * Sampai di sini artinya kredensial tidak terverifikasi lewat database:
+   * user tidak ditemukan di `login_identifiers`, atau query database gagal.
+   * Tanpa guard ini kode jatuh ke `authService.authenticate()`, yang membaca
+   * akun dari `packages/domain/src/mockData.js`. Akun mock itu memuat password
+   * contoh (mis. `siswa123` untuk semua siswa) sehingga siapa pun yang tahu
+   * identifier seorang siswa — email atau NIS, keduanya bisa ditebak — dapat
+   * login sebagai siswa tersebut di produksi.
+   *
+   * Di produksi `DATABASE_URL` selalu terisi (lihat `validateEnvironment`),
+   * jadi jalur database adalah satu-satunya jalur autentikasi yang sah.
+   * Admin pertama dibuat lewat `npm run auth:bootstrap`, bukan lewat fallback.
+   *
+   * Di dev/test guard ini tidak aktif agar akun contoh tetap bisa dipakai.
+   */
+  if (env.isProduction) {
+    throw new HttpError(401, 'Email/NIS/username atau password salah.', {
+      code: 'INVALID_CREDENTIALS',
+    });
   }
 
   // In-memory mode: authenticate against seed data

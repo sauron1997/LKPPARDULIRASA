@@ -1,5 +1,11 @@
 # Hostinger VPS Deploy
 
+> **Runbook lengkap ada di
+> [docs/deploy-runbook-hostinger.md](/D:/DATA%20FERRY%20PENTING/LKP%20Parduli%20Rasa/docs/deploy-runbook-hostinger.md).**
+> Dokumen itu memuat 15 langkah dengan verifikasi per langkah, dan sudah
+> mengoreksi 8 kesalahan pada versi lama (termasuk langkah bootstrap admin yang
+> sebelumnya tidak ada). File ini hanya ringkasan.
+
 Deploy target untuk repo ini adalah `Ubuntu 24.04 + Nginx + PM2 + PostgreSQL` dengan topologi same-origin:
 
 - frontend Vite static diserve oleh `Nginx`
@@ -34,36 +40,59 @@ Catatan:
 ### Uploads persisten
 
 Buat direktori upload sebelum PM2 dijalankan dan berikan kepemilikan ke user
-yang menjalankan proses backend. `UPLOADS_DIR` wajib berupa path absolut:
+yang **sama** dengan user yang menjalankan PM2. `UPLOADS_DIR` wajib berupa path
+absolut:
 
 ```bash
 sudo mkdir -p /var/lib/lkp-parduli-rasa/uploads
-sudo chown -R $USER:$USER /var/lib/lkp-parduli-rasa/uploads
+sudo chown -R www-data:www-data /var/lib/lkp-parduli-rasa/uploads
 sudo chmod 750 /var/lib/lkp-parduli-rasa/uploads
 ```
 
-Jika PM2 dijalankan oleh user khusus (misalnya `lkp`), ganti `$USER` dengan
-user tersebut. Jangan menyimpan upload di dalam folder release karena release
-baru dapat mengganti atau menghapus file saat deploy berikutnya.
+> **Penting:** `www-data` di atas hanyalah contoh. Ganti dengan user yang
+> benar-benar menjalankan PM2 di server Anda (mis. `$USER`, atau user khusus
+> seperti `lkp`). Cek dengan:
+>
+> ```bash
+> pm2 info lkp-parduli-rasa-api | grep -i username
+> ```
+>
+> Kepemilikan yang **salah** membuat proses backend tidak bisa menulis file
+> upload, sehingga pendaftaran siswa gagal. Verifikasi dengan:
+>
+> ```bash
+> sudo -u www-data touch /var/lib/lkp-parduli-rasa/uploads/.write-test \
+>   && echo "writable" && sudo rm -f /var/lib/lkp-parduli-rasa/uploads/.write-test
+> ```
+
+Jangan menyimpan upload di dalam folder release karena release baru dapat
+mengganti atau menghapus file saat deploy berikutnya.
 
 ## Urutan Deploy
 
-1. Upload source repo ke folder release.
-2. Jalankan `npm ci` — **tanpa** `--omit=dev`.
+1. Siapkan server: `sudo bash deploy/scripts/setup-vps.sh --domain domain-anda`
+2. Upload source repo ke `releases/<timestamp>`, lalu
+   `ln -sfn releases/<timestamp> current` (dari dalam `/var/www/lkp-parduli-rasa`).
+   `current` adalah **symlink**, bukan direktori.
+3. Jalankan `npm ci` — **tanpa** `--omit=dev`.
    `vite`, `eslint`, dan `drizzle-kit` ada di `devDependencies` tetapi
    dibutuhkan oleh `npm run build` dan `npm run db:migrate`. Menjalankan
    `npm ci --omit=dev` akan membuat build gagal dengan `vite: not found`.
-3. Siapkan file `.env` produksi.
-4. Jalankan `npm run db:migrate`.
+4. Siapkan file `.env` produksi (8 variabel wajib).
+5. Jalankan `npm run db:migrate`.
    **JANGAN** menjalankan `npm run db:seed` di produksi — script itu melakukan
    `TRUNCATE ... RESTART IDENTITY CASCADE` yang menghapus seluruh data. Sejak
    hardening, seed menolak berjalan saat `NODE_ENV=production` kecuali diberi
    flag eksplisit `--force`.
-5. Jalankan `npm run build`.
-6. Start backend dengan PM2 memakai [deploy/pm2/ecosystem.config.cjs](/D:/DATA%20FERRY%20PENTING/LKP%20Parduli%20Rasa/deploy/pm2/ecosystem.config.cjs) yang menjalankan `apps/api/src/index.js`.
-7. Pasang konfigurasi Nginx dari [deploy/nginx/lkp-parduli-rasa.conf.example](/D:/DATA%20FERRY%20PENTING/LKP%20Parduli%20Rasa/deploy/nginx/lkp-parduli-rasa.conf.example).
-8. Aktifkan SSL dengan Certbot.
-9. Jalankan smoke check dari [deploy/scripts/post-deploy-checklist.sh](/D:/DATA%20FERRY%20PENTING/LKP%20Parduli%20Rasa/deploy/scripts/post-deploy-checklist.sh).
+6. **Buat admin pertama:** `NODE_ENV=production npm run auth:bootstrap`.
+   Tanpa ini tidak ada admin di database. Jalankan langsung di terminal VPS
+   (skrip menolak berjalan lewat pipe agar password tidak bocor).
+7. Jalankan `npm run build`.
+8. Start backend dengan PM2 memakai [deploy/pm2/ecosystem.config.cjs](/D:/DATA%20FERRY%20PENTING/LKP%20Parduli%20Rasa/deploy/pm2/ecosystem.config.cjs) yang menjalankan `apps/api/src/index.js`.
+9. Pasang konfigurasi Nginx dari [deploy/nginx/lkp-parduli-rasa.conf.example](/D:/DATA%20FERRY%20PENTING/LKP%20Parduli%20Rasa/deploy/nginx/lkp-parduli-rasa.conf.example).
+10. Aktifkan SSL dengan Certbot — **sertakan `-d www.domain-anda`**:
+    `sudo certbot --nginx -d domain-anda -d www.domain-anda`.
+11. Jalankan smoke check dari [deploy/scripts/post-deploy-checklist.sh](/D:/DATA%20FERRY%20PENTING/LKP%20Parduli%20Rasa/deploy/scripts/post-deploy-checklist.sh).
 
 ## Konfigurasi Nginx
 

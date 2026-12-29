@@ -34,6 +34,27 @@ export const pool = isDatabaseConfigured
   })
   : null;
 
+/**
+ * Handler error pool — WAJIB, bukan opsional.
+ *
+ * `pg` menandai setiap client yang sedang idle di pool dengan listener
+ * `error`. Bila koneksi itu diputus sepihak (PostgreSQL restart, failover,
+ * firewall/timeout idle, atau OOM killer), `pg-pool` akan meng-emit `error`
+ * pada pool. Tanpa listener di sini, Node memperlakukannya sebagai *unhandled
+ * `'error'` event* dan **mematikan seluruh proses** dengan stack trace
+ * `Connection terminated unexpectedly`.
+ *
+ * Dampak di produksi: satu restart PostgreSQL — atau satu koneksi idle yang
+ * di-drop — membuat backend mati total, bukan sekadar satu request gagal.
+ * PM2 akan me-restart, tetapi seluruh request yang sedang berjalan ikut putus.
+ *
+ * Handler ini hanya mencatat dan membiarkan `pg-pool` membuang koneksi rusak
+ * tersebut; pool akan membuka koneksi baru pada query berikutnya.
+ */
+pool?.on('error', (error) => {
+  console.error('[db] pool error (koneksi rusak dibuang):', error?.message || error);
+});
+
 export const db = pool ? drizzle({ client: pool, schema }) : null;
 
 export function requireDb() {

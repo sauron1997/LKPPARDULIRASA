@@ -29,6 +29,7 @@
     "db:studio": "drizzle-kit studio",
     "auth:generate": "npx @better-auth/cli@latest generate",
     "auth:secret": "npx @better-auth/cli@latest secret",
+    "auth:bootstrap": "node scripts/bootstrap-admin.mjs",
     "test": "node --import ./apps/api/tests/setup.mjs --test apps/api/tests/**/*.test.mjs apps/web/src/**/*.test.mjs packages/domain/tests/**/*.test.mjs",
     "test:api": "node --import ./apps/api/tests/setup.mjs --test apps/api/tests/**/*.test.mjs",
     "test:domain": "node --import ./apps/api/tests/setup.mjs --test packages/domain/tests/**/*.test.mjs",

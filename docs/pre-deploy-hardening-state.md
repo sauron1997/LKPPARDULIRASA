@@ -4,7 +4,7 @@
 > Tujuannya: konteks kritis selamat dari context compaction.
 > Aman untuk di-commit (tidak memuat secret).
 
-Terakhir diperbarui: sesi hardening, **Fase 0–5 SELESAI**.
+Terakhir diperbarui: sesi hardening, **Fase 0–6 SELESAI**.
 
 ---
 
@@ -349,3 +349,98 @@ asli agar crawler tidak menerima aspect-ratio yang salah.
 - Gate akhir Fase 5 (urutan tetap): lint → test → verify:modules →
   verify:architecture → build → smoke:dev → uji jalur kritis.
 - Jangan pernah jalankan `db:seed` di database produksi.
+
+---
+
+## Fase 6 — Runbook Deploy Hostinger SELESAI
+
+Fase 6 menyiapkan runbook deploy yang **terbukti akurat**. Saat menulisnya,
+pengujian terhadap PostgreSQL nyata menemukan **3 bug produksi baru** — salah
+satunya kerentanan keamanan paling serius di seluruh sesi.
+
+### 3 bug produksi yang ditemukan di Fase 6
+
+| # | Bug | Akar masalah | Dampak di produksi |
+|---|---|---|---|
+| **1** | **Authentication bypass (KRITIS)** | `auth.routes.js` tidak memeriksa `response.ok` dari `signInEmail` (`asResponse: true`) | **Login dengan password APA PUN berhasil.** Better Auth mengembalikan `Response` 401 saat password salah (tidak melempar error), sehingga blok `catch` tidak terpicu. Terbukti: login `admin@…` dengan password salah → HTTP 200 + sesi admin `permissions: ['*']`. |
+| **2** | Proses crash saat koneksi DB putus | `pg` pool tanpa listener `'error'` (`db/client.js`) | PostgreSQL restart / koneksi idle diputus → Node melempar *unhandled `'error'` event* dan **seluruh proses mati** (`Connection terminated unexpectedly`), bukan sekadar satu request gagal. |
+| **3** | Fallback in-memory aktif di produksi | `auth.routes.js` jatuh ke `authService.authenticate()` yang membaca `mockData.js` | Password contoh `siswa123` (semua siswa) dapat dipakai login di produksi lewat identifier yang bisa ditebak (email/NIS). |
+
+Tambahan: **kredensial admin asli ter-commit** di
+`packages/domain/src/mockData.js:277,861` (file tracked git) — diganti
+`CHANGE_ME_ADMIN_PASSWORD`. Juga ditemukan tidak ada cara membuat admin
+persisten di database (login admin hanya hidup di memori, hilang saat restart).
+
+### Mengapa gate otomatis tidak menangkapnya
+
+Test suite berjalan di **mode memori** tanpa PostgreSQL, dan bug 1 hanya muncul
+pada jalur `useDatabasePersistence` (butuh DB nyata + kredensial nyata). Bug 2
+hanya muncul saat koneksi DB benar-benar diputus. Bug 3 baru berbahaya saat
+`NODE_ENV=production` dengan DB aktif.
+
+### Perbaikan
+
+| File | Perbaikan |
+|---|---|
+| `apps/api/src/modules/auth/auth.routes.js` | Periksa `!response.ok` → lempar 401; lempar ulang `HttpError` di catch; **guard produksi** menolak fallback in-memory |
+| `apps/api/src/db/client.js` | `pool.on('error', …)` — log dan buang koneksi rusak, proses tetap hidup |
+| `packages/domain/src/mockData.js` | Password admin → `CHANGE_ME_ADMIN_PASSWORD` (2 lokasi) |
+| `scripts/bootstrap-admin.mjs` | **BARU** — buat/ganti admin persisten di DB; password diminta interaktif & tersembunyi; fail-closed pada non-TTY; idempotent |
+| `package.json` | Script `auth:bootstrap` |
+| `deploy/scripts/setup-vps.sh` | **BARU** — setup server idempotent + `--dry-run` |
+| `deploy/scripts/post-deploy-checklist.sh` | Ditulis ulang: hapus `set -e` + `curl -f` pada `/auth/me`; laporan PASS/FAIL; **2 pemeriksaan keamanan** (auth/me 401, login salah 401) |
+| `deploy/env/.env.production.example` | 8 variabel wajib ditandai; tambah `VITE_SITE_URL`; cara generate secret |
+| `deploy/pm2/ecosystem.config.cjs` | `max_memory_restart`, `merge_logs`, `restart_delay`, `kill_timeout` |
+| `deploy/README.md` | Selaraskan konflik `www-data` vs `$USER`; arahkan ke runbook baru |
+| `docs/deploy-runbook-hostinger.md` | **BARU** — 15 langkah + 8 koreksi (K1–K8) |
+
+Test regresi: `apps/api/tests/integration/phase6-bootstrap-admin.test.mjs`
+(11 test; terbukti mendeteksi auth bypass dengan 2 fail saat `response.ok`
+sengaja dihapus).
+
+### Verifikasi Fase 6 (terhadap PostgreSQL 18 nyata)
+
+| # | Verifikasi | Hasil |
+|---|---|---|
+| 6.1 | `bootstrapAdmin` end-to-end (create → idempotent → reset password) | **27/27 PASS** |
+| 6.2 | Password tersimpan sebagai hash, terverifikasi `better-auth/crypto` | PASS |
+| 6.3 | Password lama ditolak setelah reset | PASS |
+| 6.4 | Login admin (DB nyata, `NODE_ENV=production`) | HTTP 200 `success:true` |
+| 6.5 | Login password salah / placeholder / siswa mock | **HTTP 401** (sebelumnya 200 — bypass) |
+| 6.6 | Admin bertahan setelah PostgreSQL restart | PASS (1 user) |
+| 6.7 | Crash test: PostgreSQL dimatikan saat koneksi idle | API **tetap hidup**; log `[db] pool error (koneksi rusak dibuang)` |
+| 6.8 | API pulih otomatis setelah PostgreSQL kembali | health/ready 200 |
+| 6.9 | `setup-vps.sh --dry-run` | exit 0, rencana benar |
+| 6.10 | `post-deploy-checklist.sh` | 8/9 PASS (hanya `pm2` absen di Windows); capai ringkasan → bug `set -e` hilang |
+| 6.11 | `bash -n` pada 2 skrip | SYNTAX OK |
+
+### Gate Fase 6
+
+| # | Perintah | Hasil |
+|---|---|---|
+| 6.12 | `npm run lint` | 0 problems |
+| 6.13 | `npm test` | **138 tests, 138 pass, 0 fail** (+11 dari Fase 5) |
+| 6.14 | `npm run verify:modules` | 12/12 |
+| 6.15 | `npm run verify:architecture` | **11.965 checks** |
+| 6.16 | `npm run build` | hijau (`dist/index.html` ada) |
+| 6.17 | `npm run smoke:dev` | `dev smoke (full) passed` |
+
+### Koreksi runbook lama (K1–K8)
+
+K1 `chown www-data` vs `$USER` · K2 `apt install nodejs` (bukan Node 22) ·
+K3 `set -e` + `curl -f` pada `/auth/me` · K4 "9 var wajib" (sebenarnya 8) ·
+K5 `mkdir current` (harus symlink) · K6 certbot tanpa `-d www` ·
+K7 tidak ada bootstrap admin · K8 kredensial admin di source ter-commit.
+
+### Keputusan user Fase 6
+
+1. Kredensial admin di `mockData.js` → **placeholder `CHANGE_ME_ADMIN_PASSWORD`** + `bootstrap-admin.mjs`
+2. Password admin produksi → **diminta interaktif** (tidak ada di file)
+3. Cakupan `setup-vps.sh` → **setup server saja** (tidak deploy kode)
+
+### Catatan untuk eksekusi di VPS
+
+- Fase 6a (runbook + skrip) selesai. **Fase 6b (eksekusi) di tangan user** —
+  butuh akses VPS, domain, dan kredensial Midtrans.
+- `setup-vps.sh` mencetak password database **sekali**; simpan saat itu juga.
+- `npm run auth:bootstrap` **wajib** dijalankan langsung di terminal VPS.
